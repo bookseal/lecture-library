@@ -39,16 +39,47 @@
       const room=document.createElement('dialog');room.className='spin-room';room.setAttribute('aria-label','전체화면 스핀 실험');
       room.innerHTML='<div class="spin-room-bar"><b>양자역학 · 스핀 실험실</b><button type="button">강의로 돌아가기</button></div>';
       document.body.append(room);const exit=room.querySelector('button');const place=document.createComment('스핀 실험 위치');let requested=false;
+      const tour=document.createElement('div');
+      tour.className='spin-tour';
+      const caption=document.createElement('p'), play=document.createElement('button');
+      play.type='button';tour.append(caption,play);room.append(tour);
+      const angles=[0,90,180], notes=[
+        '같은 방향 · 준비한 스핀과 측정축이 겹칩니다. + 출구에서 검출될 확률은 100%입니다.',
+        '직각 · 준비는 그대로 두고 측정축만 옆으로 돌렸습니다. 두 출구가 각각 50%입니다.',
+        '반대 방향 · 측정축이 준비 방향과 반대입니다. 이제 − 출구에서만 검출됩니다.'
+      ];
+      let shot=0,playing=false,timer;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+      function setShot(i){
+        shot=i;controls[0].value=90;controls[1].value=angles[i];draw();
+        caption.textContent=(i+1)+' / 3 · '+notes[i];
+      }
+      function schedule(){
+        clearTimeout(timer);
+        play.textContent=playing?'해설 멈추기':shot===2?'처음부터 보기':'해설 재생';
+        if(playing&&room.open&&!document.hidden)timer=setTimeout(()=>{
+          setShot(shot+1);
+          if(shot===2)playing=false;
+          schedule();
+        },6000);
+      }
+      play.onclick=()=>{if(!playing&&(shot===2||!caption.textContent))setShot(0);playing=!playing;schedule()};
+      for(const event of ['input','pointerdown','keydown'])lab.addEventListener(event,()=>{
+        if(room.open){playing=false;caption.textContent='';schedule()}
+      });
+      document.addEventListener('visibilitychange',schedule);
+      reduced.addEventListener('change',()=>{if(reduced.matches){playing=false;schedule()}});
       immersive.onclick=()=>{
         lab.before(place);room.append(lab);immersive.hidden=true;room.showModal();exit.focus();
         if(host.hidden)button.click();
+        setShot(0);playing=!reduced.matches;schedule();
         requested=!document.fullscreenElement&&!!document.documentElement.requestFullscreen;
         if(requested)document.documentElement.requestFullscreen().catch(()=>{requested=false});
       };
       exit.onclick=()=>room.close();
       document.addEventListener('fullscreenchange',()=>{if(requested&&room.open&&!document.fullscreenElement)room.close()});
       room.addEventListener('close',()=>{
-        place.replaceWith(lab);immersive.hidden=false;immersive.focus({preventScroll:true});
+        playing=false;schedule();place.replaceWith(lab);immersive.hidden=false;immersive.focus({preventScroll:true});
         if(requested&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});requested=false;
       });
     }

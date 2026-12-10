@@ -1,3 +1,4 @@
+import {startTour} from '../../../assets/labs/optics-tour.js';
 import {profile,makeSampler} from './model.js';
 import {mountFallback} from './fallback.js';
 const $=id=>document.getElementById(id),clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -100,13 +101,17 @@ try{const {mountStage}=await import('./webgl.js');renderer=mountStage(canvas);ca
 catch{useFallback()}
 new ResizeObserver(resize).observe(document.querySelector('.viewport'));
 reduced.addEventListener('change',()=>{if(reduced.matches){playing=false;state.wave=false;changeView=null;updateStatus();dirty=true}});
-let frame=0;
+let frame=0, stageVisible=true, tourRunning=false, tourTarget=0;
 function loop(now){
  frame=0;if(document.hidden)return;
  const dt=lastFrame?Math.min((now-lastFrame)/1000,.08):0;
  if(dt<1/32&&lastFrame){frame=requestAnimationFrame(loop);return}lastFrame=now;
  if(changeView){const t=clamp((now-changeView.start)/700,0,1),ease=t*t*(3-2*t),v=changeView.from.map((x,i)=>x+(changeView.to[i]-x)*ease);[state.azimuth,state.elevation,state.distance]=v;state.target=v.slice(3);if(t>=1)changeView=null;dirty=true}
- if(playing){state.time+=dt;carry+=dt*55;const n=Math.floor(carry);carry-=n;if(n)measure(n);if(state.wave)dirty=true}
+ if(tourRunning && state.hits.length < tourTarget){
+  measure(Math.min(tourTarget-state.hits.length, Math.ceil(dt*320)));
+  $('run-state').textContent='자동 시연 중';
+ }
+ if(playing && stageVisible){state.time+=dt;carry+=dt*55;const n=Math.floor(carry);carry-=n;if(n)measure(n);if(state.wave)dirty=true}
  if(dirty){
   const nativeRatio=window.devicePixelRatio||1;
   const ratio=state.quality==='high'?clamp(nativeRatio,2,3):Math.min(nativeRatio,1.25);
@@ -118,3 +123,35 @@ function loop(now){
 }
 document.addEventListener('visibilitychange',()=>{lastFrame=0;if(document.hidden)cancelAnimationFrame(frame);else{dirty=true;frame=requestAnimationFrame(loop)}});
 view('bench',true);updateStatus();frame=requestAnimationFrame(loop);
+
+startTour({
+  stage: document.querySelector('.viewport'),
+  steps: [
+    {mode:'both', count:1, separation:.30, caption:'두 틈을 열었습니다. 검출판에 닿은 광자 한 개는 점 하나로 기록됩니다.'},
+    {mode:'both', count:800, accumulate:true, separation:.30, caption:'같은 조건에서 검출점을 800개까지 모읍니다. 점이 몰린 밝은 띠와 그 사이의 어두운 자리를 보세요.'},
+    {mode:'which', count:800, separation:.30, caption:'두 틈을 그대로 열고 경로를 구별하는 표지를 남겼습니다. 같은 800개의 점이 넓게 모이고 간섭 줄무늬가 사라집니다.'},
+    {mode:'both', count:800, separation:.30, caption:'경로 표지를 없애자 줄무늬가 다시 보입니다. 이 조건에서 밝은 줄 사이의 예상 간격은 2.70 mm입니다.'},
+    {mode:'both', count:800, separation:.50, caption:'파장은 540 nm로 두고 두 틈을 더 벌렸습니다. 밝은 줄의 간격은 2.70 mm에서 1.62 mm로 좁아집니다.'}
+  ],
+  show(step, animate) {
+    playing = false;
+    state.mode = step.mode;
+    state.separation = step.separation;
+    state.wavelength = 540;
+    $('separation').value = step.separation;
+    $('wavelength').value = state.wavelength;
+    for (const button of document.querySelectorAll('[data-mode]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === step.mode));
+    }
+    reset('');
+    tourTarget = step.count;
+    measure(step.accumulate && animate ? 1 : step.count);
+    view('screen', true);
+  },
+  motion(active, animate, visible) {
+    stageVisible = visible;
+    tourRunning = animate;
+    if (active) $('run-state').textContent = animate ? '자동 시연 중' : '시연 정지';
+    else updateStatus();
+  }
+});

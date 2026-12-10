@@ -8,7 +8,11 @@
     } catch { return {}; }
   };
   const cards = [...document.querySelectorAll('a.book')];
-  const slugOf = url => new URL(url, location.href).pathname.split('/').pop().replace(/\.html$/, '');
+  function slugOf(url) {
+    const path = new URL(url,location.href).pathname;
+    const episode = path.match(/\/episodes\/\d+-([^/]+)(?:\/|$)/);
+    return episode ? episode[1] : path.split('/').pop().replace(/\.html$/, '');
+  }
   if (cards.length) {
     const recent = document.createElement('p');
     document.querySelector('#catalog').after(recent);

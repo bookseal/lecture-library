@@ -11,29 +11,86 @@ const slider = (id,label,min,max,val) => `<div class="group"><label for="${id}">
 const click = (id,fn) => $(id).onclick=fn;
 function title(name,slug,intro,station,instrument,limit){
  document.title=name+' · 관찰 실험실';document.querySelector('h1').textContent=name;
- $('back').href='../../lectures/'+slug+'.html#discovery-'+(lesson==='earth'||lesson==='attention'?lesson:'brain');$('intro').textContent=intro;$('station').textContent=station;$('instrument').textContent=instrument;$('limit').textContent=limit;
+ $('back').href=document.body.dataset.returnHref;$('intro').textContent=intro;$('station').textContent=station;$('instrument').textContent=instrument;$('limit').textContent=limit;
 }
 function scene(svg,desc){$('scene').innerHTML=svg;$('scene').setAttribute('aria-label',desc)}
 function note(message){$('readout').textContent=message}
-click('full',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{note('이 브라우저에서 전체 화면을 열 수 없습니다.')}});
-document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'전체 화면 닫기':'전체 화면'});
 const grid='<defs><pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#27414a" fill="none"/></pattern></defs><rect width="760" height="390" fill="url(#grid)" opacity=".55"/>';
 // Pause elapsed time while the page is hidden. Reduced motion shows the end state.
 function playback(draw,duration){
- let elapsed=duration,last=null,frame=0;
+ let elapsed=duration,last=null,frame=0,paused=false;
  const preference=matchMedia('(prefers-reduced-motion: reduce)');
  function stop(){cancelAnimationFrame(frame);last=null}
  function finish(){stop();elapsed=duration;draw(1)}
  function tick(now){
-  if(document.hidden)return;
+  if(document.hidden||paused)return;
   if(last!==null)elapsed=Math.min(duration,elapsed+now-last);
   last=now;draw(elapsed/duration);
   if(elapsed<duration)frame=requestAnimationFrame(tick);
  }
- function start(){stop();if(preference.matches){finish();return}elapsed=0;draw(0);if(!document.hidden)frame=requestAnimationFrame(tick)}
- document.addEventListener('visibilitychange',()=>{stop();if(!document.hidden&&elapsed<duration)frame=requestAnimationFrame(tick)});
+ function start(){stop();paused=false;if(preference.matches){finish();return}elapsed=0;draw(0);if(!document.hidden)frame=requestAnimationFrame(tick)}
+ document.addEventListener('visibilitychange',()=>{stop();if(!document.hidden&&!paused&&elapsed<duration)frame=requestAnimationFrame(tick)});
  preference.addEventListener('change',()=>{if(preference.matches)finish()});
- return {start,finish};
+ return {start,finish,pause(){paused=true;stop()},resume(){if(paused&&elapsed<duration&&!document.hidden){paused=false;frame=requestAnimationFrame(tick)}}};
+}
+// A guide step changes the same model and controls used in manual exploration.
+function guide(steps,animation){
+ const panel=document.createElement('section');
+ panel.className='guide';
+ panel.setAttribute('aria-label','실험 따라 보기');
+ panel.innerHTML='<div class="guide-caption"><strong id="guideStep"></strong><span id="guideCaption" aria-live="polite"></span></div><div class="buttons"><button id="guidePlay"></button><button id="guideNext">다음 단계</button><button id="guideReset">처음부터</button></div>';
+ document.querySelector('.caption').after(panel);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ let index=0,playing=!reduced.matches,manual=false,timer,remaining=0,started=0;
+ function stopClock(){
+  clearTimeout(timer);
+  if(started)remaining=Math.max(0,remaining-(performance.now()-started));
+  started=0;
+ }
+ function schedule(){
+  if(playing&&!document.hidden){
+   animation?.resume();
+   started=performance.now();
+   timer=setTimeout(()=>{started=0;remaining=0;if(index+1<steps.length)enter(index+1);else{playing=false;refresh()}},remaining);
+  }
+ }
+ function refresh(){
+  $('guidePlay').textContent=playing?'일시정지':manual||(!remaining&&index===steps.length-1)?'시연 재생':'재생';
+  $('guideNext').disabled=manual||index===steps.length-1;
+ }
+ function enter(i){
+  stopClock();manual=false;index=i;
+  const [name,caption,apply]=steps[i];
+  $('guideStep').textContent=(i+1)+' / '+steps.length+' · '+name;
+  $('guideCaption').textContent=caption;
+  apply();
+  if(!playing||document.hidden)animation?.finish();
+  remaining=5500;refresh();schedule();
+ }
+ function pause(){stopClock();playing=false;animation?.pause();refresh()}
+ click('guidePlay',()=>{
+  if(playing){pause();return}
+  playing=true;
+  if(manual||(!remaining&&index===steps.length-1)){enter(0);return}
+  refresh();schedule();
+ });
+ click('guideReset',()=>{playing=!reduced.matches;enter(0)});
+ click('guideNext',()=>{playing=false;enter(index+1)});
+ function takeControl(event){
+  if(!event.target.closest('button,select,input'))return;
+  if(!manual){
+   pause();manual=true;animation?.finish();
+   $('guideStep').textContent='직접 실험';
+   $('guideCaption').textContent='조작한 조건과 결과를 실험대에서 확인하세요.';
+   refresh();
+  }
+ }
+ for(const el of [$('controls'),$('history')]){
+  for(const event of ['click','input','change'])el.addEventListener(event,takeControl,true);
+ }
+ document.addEventListener('visibilitychange',()=>{stopClock();if(!document.hidden)schedule()});
+ reduced.addEventListener('change',()=>{if(reduced.matches)pause()});
+ enter(0);
 }
 function brain(){
  title('어느 손이 단서를 보았을까?','the-brain-and-belief','가운데 십자를 보세요. 두 그림이 사라지면 응답 방식을 바꿔 같은 참가자가 어떤 단서를 쓸 수 있었는지 비교하세요.','분리뇌 실험대','VISUAL FIELD / 150 ms','강의 속 분리뇌 사례의 경로를 단순화했습니다. 이 참가자는 주로 왼쪽 반구에서 말하기를 처리하며 양쪽 눈을 뜨고 중앙을 주시한다고 가정합니다. 시야를 나누는 실험이며 개인의 뇌 기능을 측정하지 않습니다. 노출 시간은 브라우저에 따라 달라집니다.');
@@ -51,27 +108,54 @@ function brain(){
   if(!cue)return path('M14-32l12 8-9 10-10-7z','none',gold,4)+path('M11-17L-8 10','none','#c29f78',7)+path('M-20 1l25 16-11 13q-10 11-23 7-7-13 0-25z','#9bb9bc','#e0ece5',2);
   return path('M-25-4q-11-1-16-14-2 20 9 27 8 17 29 16 23 0 26-20l7-8q8-11-1-19-12-7-20 5L4-5z','#eed3a3','#e9e5c9',2)+path('M16-23q-2-13 4-9l4 5q4-11 8-4l1 9z','#e47860')+path('M32-13l13 6-13 3z',gold)+circle(27,-15,2.2,'#1c2932')+path('M-9 26v9l-8 3m23-12v9l8 3','none',gold,3);
  }
- function draw(){
+ function draw(progress=1){
+ function route(d,part,color){
+  const fraction=Math.max(0,Math.min(1,2*progress-part));
+  return `<path d="${d}" pathLength="1" fill="none" stroke="${color}" stroke-width="4" stroke-dasharray="1" stroke-dashoffset="${1-fraction}"/>`;
+ }
  let body=grid+line(380,48,380,222,'#789294',1,'stroke-dasharray="3 7"')+text(180,50,'왼쪽 시야',16,teal)+text(580,50,'오른쪽 시야',16,gold);
  body+=line(370,153,390,153,'white',3)+line(380,143,380,163,'white',3);
- if(stage==='flash')body+=icon(+swapped,180)+icon(+!swapped,580);
+ if(stage==='flash'||stage==='preview')body+=icon(+swapped,180)+icon(+!swapped,580);
  if(stage==='observed'){
  const left=mode===0,cue=left?+swapped:+!swapped,x=left?180:580,end=left?420:340,col=left?teal:gold,replyX=mode===2?585:x;
  body=grid+text(180,38,'왼쪽 시야',16,teal)+text(580,38,'오른쪽 시야',16,gold)+icon(+swapped,180,85,.56)+icon(+!swapped,580,85,.56);
- body+=text(x,132,cueNames[cue],16,col)+path(`M${x} 143C${x} 168 ${end} 145 ${end} 177`,'none',col,4);
+ body+=text(x,132,cueNames[cue],16,col)+route(`M${x} 143C${x} 168 ${end} 145 ${end} 177`,0,col);
  body+=hemisphere(false,!left,col)+hemisphere(true,left,col)+text(left?491:269,218,left?'오른쪽 반구':'왼쪽 반구',15,col,left?'start':'end');
- body+=path(`M${end} 265 C${end} 292 ${replyX} 270 ${replyX} 309`,'none',col,4)+circle(replyX,308,4,col);
+ body+=route(`M${end} 265 C${end} 292 ${replyX} 270 ${replyX} 309`,1,col)+circle(replyX,308,4,col);
  body+=`<g transform="translate(${replyX},332) scale(.75)">`+responseIcon(cue,mode===2)+'</g>'+text(replyX,380,mode===2?'말로 답하기':modes[mode]+' · '+['삽','닭'][cue],16,col);
 
- }else body+=text(380,304,stage==='fix'?'십자에 시선을 고정하세요':stage==='ready'?'응답 방식을 선택하세요':stage==='flash'?'':'자극을 제시하면 실험이 시작됩니다',20);
- scene(body,stage==='flash'?cueNames[+swapped]+' / '+cueNames[+!swapped]:$('readout').textContent);
+ }else body+=text(380,304,stage==='fix'?'십자에 시선을 고정하세요':stage==='ready'?'응답 방식을 선택하세요':stage==='preview'?'두 시야에 들어온 단서를 비교하세요':stage==='flash'?'':'자극을 제시하면 실험이 시작됩니다',20);
+ scene(body,stage==='flash'||stage==='preview'?cueNames[+swapped]+' / '+cueNames[+!swapped]:$('readout').textContent);
  }
- function run(){clearTimeout(timer);stage='fix';note('가운데 십자를 보세요.');update();timer=setTimeout(()=>{stage='flash';draw();timer=setTimeout(()=>{stage='ready';note('같은 자극을 본 참가자의 손 또는 말 응답을 선택하세요.');update()},150)},850)}
+ const animation=playback(draw,1300);
+ let deadline=0,remaining=0;
+ function nextExposure(){
+  if(stage==='fix'){stage='flash';draw();scheduleExposure(150)}
+  else if(stage==='flash'){stage='ready';note('같은 자극을 본 참가자의 손 또는 말 응답을 선택하세요.');update()}
+ }
+ function scheduleExposure(delay){
+  clearTimeout(timer);remaining=delay;
+  if(!document.hidden){deadline=performance.now()+remaining;timer=setTimeout(nextExposure,remaining)}
+ }
+ document.addEventListener('visibilitychange',()=>{
+  if(!['fix','flash'].includes(stage))return;
+  if(document.hidden){clearTimeout(timer);remaining=Math.max(0,deadline-performance.now())}
+  else scheduleExposure(remaining);
+ });
+ function run(){stage='fix';note('가운데 십자를 보세요.');update();scheduleExposure(850)}
  function observe(i){mode=i;stage='observed';const left=i===0,cue=left?+swapped:+!swapped,result=i===2?cueNames[cue]:['삽','닭'][cue];const detail=`${left?'왼쪽':'오른쪽'} 시야의 ${cueNames[cue]} → ${left?'오른쪽':'왼쪽'} 반구 → ${result}`;
- entries.push([modes[i],detail]);note(detail);update()}
+ entries.push([modes[i],detail]);note(detail);update();animation.start()}
  function update(){draw();modes.forEach((_,i)=>{$('m'+i).disabled=!['ready','observed'].includes(stage);$('m'+i).setAttribute('aria-pressed',stage==='observed'&&mode===i)});$('history').innerHTML=entries.length?entries.map(([m,d],i)=>`<div class="entry"><small>관찰 ${i+1} · ${m}</small>${d}</div>`).join(''):'<span class="empty">응답을 선택하면 단서와 결과가 여기에 쌓입니다.</span>'}
  $('controls').innerHTML='<div class="group"><label for="order">두 그림의 위치</label><select id="order"><option>왼쪽 풍경 · 오른쪽 닭발</option><option>왼쪽 닭발 · 오른쪽 풍경</option></select></div><button class="primary" id="run">자극 제시 / 다시 보기</button>'+group('그림이 사라진 뒤',modes.map((m,i)=>button('m'+i,m)).join(''));
  $('order').onchange=()=>{clearTimeout(timer);swapped=!!$('order').selectedIndex;stage='idle';note('새 배치로 자극을 제시하세요.');update()};click('run',run);modes.forEach((_,i)=>click('m'+i,()=>observe(i)));note('가운데를 주시할 준비가 되면 자극을 제시하세요.');update()
+ guide([
+  ['두 시야의 단서','가운데 십자를 기준으로 왼쪽에는 눈 덮인 풍경, 오른쪽에는 닭발이 있습니다. 두 그림을 잠시 펼쳐 두었습니다.',()=>{
+   clearTimeout(timer);animation.finish();entries=[];swapped=false;$('order').selectedIndex=0;stage='preview';note('시연용 정지 화면 · 직접 실험에서는 두 그림이 150ms 동안 나타납니다.');update()
+  }],
+  ['왼손의 선택','왼쪽 풍경에서 오른쪽 반구로 선을 따라가 보세요. 왼손은 눈을 치울 삽을 고릅니다.',()=>observe(0)],
+  ['오른손의 선택','그림의 위치는 그대로입니다. 오른쪽 닭발을 본 왼쪽 반구가 오른손으로 닭을 고르는 경로를 보세요.',()=>observe(1)],
+  ['말로 답하기','같은 두 단서로 말하기를 시키면 이 참가자는 “닭발”이라고 답합니다. 아래 기록에서 왼손의 선택과 비교하세요.',()=>observe(2)]
+ ],animation);
 }
 function earth(){
  title('얕은 바다에 층을 남기려면','earth-formation','바닥의 미생물 매트에 퇴적물을 보내고 다음 주기로 넘어가세요. 단면을 열어 각 층이 어떤 환경에서 만들어졌는지 찾아보세요.','얕은 바다 퇴적 수조','SEDIMENT / CROSS SECTION','실제 스트로마톨라이트는 입자 포획·결합, 광물 침전 등 여러 과정으로 자랍니다. 이 수조는 포획과 매몰만 보여 줍니다. 한 주기의 길이와 화면의 두께는 실제 연대·두께를 뜻하지 않습니다.');
@@ -121,7 +205,16 @@ function earth(){
  $('history').innerHTML=n?layers.map((l,i)=>button('layer'+i,`${i+1}주기 · ${l.amount}단위 · ${l.mat?'매트':'맨바닥'}`,cut&&i===selected)).join(''):'<span class="empty">첫 주기를 쌓으면 층을 골라 단면에서 확인할 수 있습니다.</span>';layers.forEach((_,i)=>click('layer'+i,()=>{selected=i;cut=true;render();$('layer'+i).focus()}))
  }
  $('controls').innerHTML=slider('load','다음 주기에 들어올 퇴적물',1,3,2)+group('다음 주기의 표면',button('mat','매트 있음',true))+'<div class="buttons"><button class="primary" id="deposit">한 주기 쌓기</button>'+button('cut','단면 열기')+'<button id="replay">최근 퇴적 다시 보기</button>'+'<button id="reset">수조 초기화</button></div><p>수조 한 개에 최대 10주기를 기록합니다.</p>';
- $('load').oninput=render;click('mat',()=>{mat=!mat;render()});click('cut',()=>{cut=!cut;render()});click('deposit',()=>{layers.push({amount:+$('load').value,mat});selected=layers.length-1;render(true)});click('replay',()=>{selected=layers.length-1;render(true)});click('reset',()=>{layers=[];selected=-1;mat=true;cut=false;$('load').value=2;render()});render()
+ function reset(){layers=[];selected=-1;mat=true;cut=false;$('load').value=2;render()}
+ function deposit(){layers.push({amount:+$('load').value,mat});selected=layers.length-1;render(true)}
+ $('load').oninput=render;click('mat',()=>{mat=!mat;render()});click('cut',()=>{cut=!cut;render()});click('deposit',deposit);click('replay',()=>{selected=layers.length-1;render(true)});
+ click('reset',reset);render();
+ guide([
+  ['표면 살피기','초록색 미생물 매트가 바닥을 덮고 있습니다. 오른쪽 확대 그림에서 입자가 걸리는 표면을 보세요.',reset],
+  ['매트 위에 쌓기','퇴적물 2단위가 내려옵니다. 입자가 매트에 걸리고, 가운데 왼쪽 둔덕 위로 첫 층이 자랍니다.',deposit],
+  ['맨바닥에 쌓기','매트를 걷어낸 뒤 같은 2단위를 보냅니다. 이번에는 입자가 맨바닥에 내려앉아 더 얇은 층을 남깁니다.',()=>{mat=false;deposit()}],
+  ['두 층 비교하기','단면에서 밝게 표시한 아래층은 매트가 있던 첫 주기입니다. 같은 양을 보낸 둘째 주기의 얇은 층이 그 위에 보입니다.',()=>{cut=true;selected=0;render()}]
+ ],animation);
 }
 function attention(){
  title('‘은행’이 어디를 향할까?','llm-attention','문맥을 고르고 단어 조각을 눌러 보세요. 앞말에 주는 몫을 바꾸면 각 조각이 보태는 값과 최종 좌표, 다음 표현 후보가 함께 바뀝니다.','어텐션 벡터 작업대','ATTENTION / 2 DIMENSIONS','단어 구분, 가중치, 두 축과 후보 점수는 계산을 눈으로 따라가기 위한 예시입니다. 실제 모델은 학습한 Q·K로 가중치를 정하고 여러 층을 거쳐 다음 토큰의 확률을 구합니다.');
@@ -140,12 +233,21 @@ function attention(){
  scene(s,detail);if(progress===1)note(detail);
  }
  const animation=playback(paint,1600);
- function draw(animate=false){const share=+$('share').value/100;if(animate===true){note('세 조각의 기여분을 첫 조각부터 차례로 더합니다.');animation.start()}else animation.finish();$('shareOut').textContent=Math.round(share*100)+'%';$('tokens').innerHTML=cases[c].map((t,i)=>button('t'+i,t,token===i)).join('');cases[c].forEach((_,i)=>click('t'+i,()=>{token=i;draw();$('t'+i).focus()}));
+ function draw(animate=false){const share=+$('share').value/100;if(animate===true){note('세 조각의 기여분을 첫 조각부터 차례로 더합니다.');$('history').textContent='세 조각을 모두 더하면 후보 확률이 표시됩니다.';animation.start()}else animation.finish();$('shareOut').textContent=Math.round(share*100)+'%';$('tokens').innerHTML=cases[c].map((t,i)=>button('t'+i,t,token===i)).join('');cases[c].forEach((_,i)=>click('t'+i,()=>{token=i;draw();$('t'+i).focus()}));
 
  }
  $('recordTitle').textContent='다음 표현 후보 · 예시 확률';
  $('controls').innerHTML='<div class="group"><label for="context">문맥</label><select id="context"><option>돈을 맡긴 은행</option><option>불에 볶은 은행</option></select></div><div class="group"><span class="label">Value를 살펴볼 조각</span><div class="buttons" id="tokens"></div></div>'+slider('share','앞의 두 조각에 주는 몫',0,100,80)+'<button class="primary" id="vectorReplay">벡터 덧셈 다시 보기</button><p>은행이 앞말을 참고하는 몫을 6 대 4로 나눕니다. 남은 몫은 은행 자신의 값을 가져옵니다.</p>';
- $('context').onchange=()=>{c=$('context').selectedIndex;draw(true)};$('share').oninput=draw;click('vectorReplay',()=>draw(true));draw()
+ $('context').onchange=()=>{c=$('context').selectedIndex;draw(true)};$('share').oninput=draw;click('vectorReplay',()=>draw(true));draw();
+ function condition(context,share){
+  c=context;token=share?0:2;$('context').selectedIndex=c;$('share').value=share;draw(true);
+ }
+ guide([
+  ['은행만 보기','앞말에 주는 몫을 0%로 두었습니다. 은행 자체의 값 (2, 2)만 남아 금융과 열매 좌표가 같습니다.',()=>condition(0,0)],
+  ['돈을 맡긴 은행','앞말의 몫을 80%로 올립니다. “돈을”과 “맡긴”이 금융 쪽으로 더해져 흰 원이 오른쪽 아래로 옮겨 갑니다.',()=>condition(0,80)],
+  ['불에 볶은 은행','80%를 유지하고 앞말만 바꿉니다. “불에”와 “볶은”이 열매 쪽으로 더해져 최종 좌표가 왼쪽 위로 옮겨 갑니다.',()=>condition(1,80)],
+  ['앞말의 몫 줄이기','같은 문장에서 앞말의 몫을 20%로 낮춥니다. 은행 자체의 몫이 커지면서 흰 원이 (2, 2)에 가까워집니다.',()=>condition(1,20)]
+ ],animation);
 }
-const lesson=new URLSearchParams(location.search).get('lesson');
+const lesson=document.body.dataset.lesson || new URLSearchParams(location.search).get('lesson');
 if(lesson==='earth')earth();else if(lesson==='attention')attention();else brain();

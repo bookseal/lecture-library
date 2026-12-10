@@ -4,3 +4,15 @@
 @media(max-width:1150px){.stage-only{bottom:65px}}
 body{min-width:960px} main{grid-template-columns:minmax(0,1fr) clamp(320px,25vw,420px)}
 .apparatus{position:absolute;inset:0;pointer-events:none}.apparatus button{pointer-events:auto;position:absolute;transform:translate(-50%,-110%);color:#d5eee2;background:#0a1b1ecf;border:1px solid #76938a;border-radius:4px;font-size:11px;letter-spacing:.04em;min-height:23px;padding:2px 7px}.apparatus button:after{content:"";position:absolute;top:100%;height:12px;left:50%;width:1px;background:#97c7af}
+
+#tour{background:#14272b;border-left:3px solid #93dcbd;padding:.65rem .85rem;margin:0 0 .85rem}#tour strong{color:#b1eed2}#tour p{margin:.25rem 0 .55rem;line-height:1.5}#tour button{font-size:14px;min-height:34px}
+@media(max-width:959px){
+  body{min-width:0;height:auto;min-height:100dvh}
+  .top{gap:12px}.top h1{font-size:17px}.top a{font-size:12px}
+  main{display:block}.viewport{height:clamp(310px,47dvh,520px)}
+  aside{border-left:0;border-top:1px solid var(--edge);overflow:visible}
+  .views{bottom:8px;gap:2px}.views button{font-size:12px;padding:4px 6px}
+  .stage-only{left:8px;bottom:58px;font-size:12px}
+  .zoom{right:8px;bottom:58px}.zoom button{min-height:25px}
+  .focus-mode .viewport{height:calc(100dvh - 54px)}
+}

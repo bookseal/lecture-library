@@ -53,13 +53,43 @@ function line(x,y,xx,yy,color){return '<path d="M'+x+' '+y+' L'+xx+' '+yy+'" str
 function label(x,y,t){return '<text x="'+x+'" y="'+y+'">'+t+'</text>'}
 function bubble(x,y,t,color,right){return rect(x,y,240,48,color)+'<path fill="'+color+'" d="M'+(x+(right?210:16))+' '+(y+45)+' l0 13 18 -13z"/>'+label(x+120,y+30,t)}
 function mapCard(x,y,after,t){return rect(x,y,170,77,'#304448')+line(x+13,y+58,x+151,y+18,'#d7ddd0')+ell(x+(after?39:116),y+(after?50:29),7,7,'#ffc57e')+label(x+85,y-8,t)+label(x+35,y+72,'입구')}
-const key=new URLSearchParams(location.search).get('lesson');
-const lesson=Object.hasOwn(lessons,key)?lessons[key]:lessons.buddhism;
+const guides = {
+  buddhism: [
+    [0,0,'비가 오지 않은 밭에서 씨앗 위의 흙을 보세요. 다음 날 겉흙은 말라 있습니다.'],
+    [1,0,'날씨를 그대로 두고 심을 때 물을 주었습니다. 씨앗 주변 흙의 색이 짙어집니다.'],
+    [1,1,'같은 양의 물을 준 뒤 며칠간 비가 내렸습니다. 이번에는 흙 밖으로 싹이 올라옵니다.'],
+    [0,1,'처음에 물을 주지 않아도 비가 내린 밭에는 싹이 보입니다. 싹만 보고 농부가 한 일을 알아낼 수 있을까요?']
+  ],
+  vulnerability: [
+    [0,0,'두 사람의 말풍선을 차례로 읽어 보세요. “혼자 해도 괜찮아”라는 말에 동료는 도움이 필요하다는 걸 알지 못합니다.'],
+    [1,0,'동료의 일정은 같습니다. “첫 문단만 들어 줄래?”라고 범위를 정해 부탁하자 동료가 지금 들어 보겠다고 답합니다.'],
+    [1,1,'부탁은 그대로입니다. 이번에는 동료에게 다른 약속이 있습니다. 이 대답에서 오늘의 일정에 관해 무엇을 알 수 있나요?']
+  ],
+  leadership: [
+    [0,0,'초대장의 맨 위를 보세요. 독자는 토요일에 수리 모임이 열린다는 소식부터 듣습니다.'],
+    [1,0,'첫 문장으로 모임의 이유를 옮겼습니다. 그런데 도구를 쥔 사람은 여전히 전문가입니다. 주인이 연습할 기회가 보이나요?'],
+    [1,1,'첫 문장은 그대로 두고 진행 방식을 바꿨습니다. 주인에게 직접 도구를 건네는 행동이 초대장의 어느 약속과 이어지나요?']
+  ],
+  dreams: [
+    [0,0,'시간 막대를 보세요. 참고 그림을 모으고 시간을 적으면 12분입니다. 표정을 직접 그려 본 기록은 얼마나 남을까요?'],
+    [1,0,'오늘 할 일을 두 컷 그리기로 바꿨습니다. 기록까지 17분이 걸립니다. 시간을 적는 것만으로 가장 즐거웠던 대목을 떠올릴 수 있을까요?'],
+    [1,1,'두 컷은 그대로 그리고 즐거웠던 대목을 표시합니다. 작업 15분과 기록 5분이 오늘의 20분 안에 들어옵니다.'],
+    [2,1,'기록 방식은 그대로입니다. 여덟 쪽을 그리면 막대가 끝나는 20분 뒤에도 105분이 더 필요합니다. 오늘 마칠 만큼 줄이려면 무엇을 덜어낼까요?']
+  ],
+  work: [
+    [0,0,'지도에서 표식의 위치를 찾아보세요. 완성 지도와 팀 이름만으로는 표식이 왜 여기에 있는지 알기 어렵습니다.'],
+    [1,0,'수정 전후 지도를 나란히 놓았습니다. 메모에서 표식을 옮긴 까닭은 읽을 수 있습니다. 현장을 본 사람도 찾을 수 있나요?'],
+    [1,1,'같은 지도 아래에 역할별 서명을 붙였습니다. 입구에서 계단이 보이는지 다시 물으려면 어느 담당자를 찾으면 될까요?']
+  ]
+};
+const requested=document.body.dataset.lesson || new URLSearchParams(location.search).get('lesson');
+const key=Object.hasOwn(lessons,requested)?requested:'buddhism';
+const lesson=lessons[key];
 const el=id=>document.getElementById(id);
 document.title=lesson.title+' · 장면 실습실';
 document.querySelector('h1').textContent=lesson.title;
 el('intro').textContent=lesson.intro;
-el('back').href='../../lectures/'+lesson.book+'.html#workshop-'+(Object.hasOwn(lessons,key)?key:'buddhism');
+el('back').href=document.body.dataset.returnHref;
 el('back').textContent='← '+lesson.chapter+'장으로 돌아가기';
 const form=document.querySelector('form');
 lesson.fields.forEach(([question,...choices],i)=>{
@@ -73,13 +103,14 @@ lesson.fields.forEach(([question,...choices],i)=>{
 });
 function conditions(){return lesson.fields.map((_,i)=>Number(form.elements['condition'+i].value))}
 let animations=[];
-let manualPause=false, inView=false;
+const steps=guides[key], dwell=7800;
+let step=0, guided=true, inView=false, timer=null, started=0, remaining=dwell;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let playing=!reduced.matches;
 function animateScene(){
   animations.forEach(animation=>animation.cancel());
   const shapes=[...el('observation').children];
-  const type=Object.hasOwn(lessons,key)?key:'buddhism';
-  const [a,b]=conditions();
+  const [a]=conditions();
   const add=(nodes,frames,delay=0)=>nodes.map(node=>{
     node.style.transformBox='fill-box';
     node.style.transformOrigin='center bottom';
@@ -90,17 +121,17 @@ function animateScene(){
   const grow=[{transform:'scaleY(.05)',opacity:.1},{transform:'scaleY(1)',opacity:1}];
   const fade=[{opacity:.08},{opacity:1}];
   const uncover=[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}];
-  if(type==='buddhism'){
+  if(key==='buddhism'){
     animations=add(shapes.filter(n=>n.tagName==='ellipse'&&n.getAttribute('fill')==='#e5af72'),[{transform:'translateY(-40px)'},{transform:'translateY(0)'}]);
     const rain=shapes.filter(n=>n.getAttribute('stroke')==='#7dbdd2');
     animations.push(...add(rain,[{transform:'translateY(-20px)',opacity:0},{transform:'translateY(20px)',opacity:1}],500));
     animations.push(...add(shapes.filter(n=>['#a9d28a','#6cbbca','#413c36'].includes(n.getAttribute('fill'))||n.getAttribute('stroke')==='#a9d28a'),grow,900));
-  }else if(type==='vulnerability'){
+  }else if(key==='vulnerability'){
     animations=add(shapes.slice(0,3),fade);
     animations.push(...add(shapes.slice(3),[{transform:'translateY(12px)',opacity:0},{transform:'translateY(0)',opacity:1}],1200));
-  }else if(type==='leadership'){
+  }else if(key==='leadership'){
     animations=shapes.flatMap((node,i)=>add([node],uncover,Math.floor(i/2)*750));
-  }else if(type==='dreams'){
+  }else if(key==='dreams'){
     animations=add([shapes[2]],uncover);
     if(a!==2) animations.push(...add([shapes[3]],uncover,1150));
   }else{
@@ -116,22 +147,93 @@ function animateScene(){
       effect==='grow'?grow:uncover;
     animations.push(...add([node],frames,300));
   }
-  if(reduced.matches||manualPause) animations.forEach(animation=>animation.finish());
+  if(reduced.matches || !playing) animations.forEach(animation=>animation.finish());
   else if(inView&&!document.hidden) animations.forEach(animation=>animation.play());
 }
-function resume(){manualPause=false;animations.forEach(animation=>animation.play())}
-el('play').onclick=resume;
-el('pause').onclick=()=>{manualPause=true;animations.forEach(animation=>animation.pause())};
-el('replay').onclick=()=>{animations.forEach(animation=>{animation.currentTime=0});resume()};
-function syncMotion(){
-  if(document.hidden||!inView) animations.forEach(animation=>{if(animation.playState==='running')animation.pause()});
-  else if(!manualPause&&!reduced.matches) animations.forEach(animation=>{if(animation.playState==='paused')animation.play()});
+function suspendTimer(){
+  if(timer===null)return;
+  clearTimeout(timer);
+  remaining=Math.max(0,remaining-(performance.now()-started));
+  timer=null;
 }
+function syncMotion(){
+  const active=playing && inView && !document.hidden;
+  for(const animation of animations){
+    if(!active && animation.playState==='running') animation.pause();
+    if(active && !reduced.matches && animation.playState==='paused') animation.play();
+  }
+  if(!active || !guided){suspendTimer();return}
+  if(timer!==null)return;
+  started=performance.now();
+  timer=setTimeout(()=>{
+    timer=null;
+    if(step===steps.length-1){
+      remaining=0;
+      playing=false;
+      el('caption').textContent+=' · 안내 끝';
+      return;
+    }
+    showStep(step+1);
+  },remaining);
+}
+function showStep(index){
+  suspendTimer();
+  step=index;
+  remaining=dwell;
+  guided=true;
+  const [a,b,caption]=steps[step];
+  form.elements.condition0.value=a;
+  form.elements.condition1.value=b;
+  el('caption').textContent=(step+1)+' / '+steps.length+' · '+caption;
+  render();
+  syncMotion();
+}
+el('next').onclick=()=>{playing=false;showStep(guided?(step+1)%steps.length:0)};
+el('play').onclick=()=>{
+  playing=true;
+  if(!guided || (step===steps.length-1 && remaining===0))showStep(0);
+  else syncMotion();
+};
+el('pause').onclick=()=>{playing=false;syncMotion()};
+el('replay').onclick=()=>{playing=true;showStep(0)};
 new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;syncMotion()}).observe(el('scene'));
 document.addEventListener('visibilitychange',syncMotion);
-reduced.addEventListener('change',animateScene);
-function render(){const result=lesson.result(...conditions());el('scene').innerHTML=illustrations[Object.hasOwn(lessons,key)?key:'buddhism'](...conditions())+'<g id="observation" transform="translate(0 150)">'+result.svg+'</g>';el('scene').setAttribute('aria-label',[...el('scene').querySelectorAll('text')].map(node=>node.textContent).join(' · '));el('headline').textContent=result.title;el('feedback').textContent=result.note;animateScene()}
-form.addEventListener('change',render);
-form.addEventListener('reset',()=>{el('saved').textContent='';requestAnimationFrame(render)});
+reduced.addEventListener('change',()=>{if(reduced.matches){playing=false;syncMotion();animations.forEach(animation=>animation.finish())}});
+function render(){
+  const values=conditions(), result=lesson.result(...values);
+  el('scene').innerHTML=illustrations[key](...values)+'<g id="observation" transform="translate(0 150)">'+result.svg+'</g>';
+  el('scene').setAttribute('aria-label',[...el('scene').querySelectorAll('text')].map(node=>node.textContent).join(' · '));
+  el('headline').textContent=result.title;
+  el('feedback').textContent=result.note;
+  animateScene();
+}
+function manual(){
+  guided=false;
+  playing=true;
+  suspendTimer();
+  el('caption').textContent='직접 조작 중 · '+conditions().map((v,i)=>lesson.fields[i][v+1]).join(' / ');
+  render();
+}
+form.addEventListener('click',event=>{if(guided && event.target.matches('input:checked'))manual()});
+form.addEventListener('change',manual);
+form.addEventListener('reset',()=>{suspendTimer();el('saved').textContent='';requestAnimationFrame(manual)});
 el('save').addEventListener('click',()=>{const values=conditions();el('saved').textContent='보관한 조건 · '+values.map((v,i)=>lesson.fields[i][v+1]).join(' / ')+'\n'+el('headline').textContent+'\n'+el('feedback').textContent});
-render();
+const studio=el('studio');
+function updateFullscreen(){
+  const active=document.fullscreenElement===studio || studio.classList.contains('immersive');
+  el('fullscreen').textContent=active?'전체화면 닫기':'전체화면';
+  el('fullscreen').setAttribute('aria-pressed',String(active));
+}
+el('fullscreen').onclick=async()=>{
+  if(document.fullscreenElement===studio)await document.exitFullscreen();
+  else if(studio.classList.contains('immersive'))studio.classList.remove('immersive');
+  else {
+    try {await studio.requestFullscreen()} catch {studio.classList.add('immersive')}
+  }
+  updateFullscreen();
+};
+document.addEventListener('fullscreenchange',updateFullscreen);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){studio.classList.remove('immersive');updateFullscreen()}
+});
+showStep(0);

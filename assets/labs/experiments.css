@@ -16,3 +16,8 @@ dialog.spin-room{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100
 .spin-room .reader-lab>*{grid-column:2}.spin-room .reader-lab h3{color:#e8f5e9;font-size:clamp(23px,2.4vw,43px)}.spin-room .reader-lab>p{color:#d4e4dd}
 .spin-room .lab-visual{grid-column:1;grid-row:1 / span 10;align-self:center;background:radial-gradient(ellipse,#d5ece2,#93b5ad);border:1px solid #72a79d;box-shadow:0 20px 90px #06151699;border-radius:18px}
 .spin-room .lab-visual svg{width:100%;max-width:none;display:block}.spin-room .lab-orbit p,.spin-room .lab-camera-tools{color:#183d36}.spin-room .lab-controls label{color:#dbede3}.spin-room .lab-controls output{color:#ffd198}.spin-room .reader-lab p.lab-result{color:#163a35}.spin-room .lab-comparison{color:#243d32}.spin-room .reader-lab [data-orbit]{display:none}.spin-room .lab-controls input{accent-color:#93d9bb}
+.spin-tour{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.6em 3vw;background:#19302f;color:#f0f4e9}.spin-tour p{margin:0}.spin-tour button{flex:none;padding:.45em .8em;color:inherit;background:#213d3b;border:1px solid #86a99b;border-radius:5px;cursor:pointer}
+@media (max-width:760px){
+  .spin-room .reader-lab{display:flex;flex-direction:column;align-items:stretch;gap:.6rem;min-height:0}
+  .spin-room .lab-visual{align-self:stretch}
+}

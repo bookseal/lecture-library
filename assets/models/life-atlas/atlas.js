@@ -1,6 +1,6 @@
 import {createView} from './scene.js';
 const $=id=>document.getElementById(id);
-const birth=new URLSearchParams(location.search).get('lesson')!=='muscle';
+const birth=(document.body.dataset.lesson || new URLSearchParams(location.search).get('lesson'))!=='muscle';
 const stages=birth?[
  ['수정란','ZYGOTE','하나의 세포','처음에는 무엇을 기준으로 볼까?','연한 살구색 덩어리 전체가 하나의 세포입니다. 바깥의 옅은 청록색 테두리인 투명대를 기억해 두세요. 다음 단계에서도 이 경계를 같은 크기로 그립니다.'],
  ['2세포','TWO-CELL EMBRYO','두 개의 할구','둘이 되면 전체도 두 배가 될까?','가운데에 갈라진 경계가 생겼습니다. 회전해 보면 두 덩어리 모두 같은 투명대 안에 있습니다. 난할로 생긴 세포 하나하나를 할구라고 합니다.'],
@@ -16,7 +16,7 @@ const stages=birth?[
 let stage=0,cut=65,stock=4,timer=null,raf=0,inPulse=false,view;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 document.body.classList.toggle('muscle',!birth);
-$('book').href=birth?'../../lectures/human-birth.html#life-birth':'../../lectures/metabolic-health.html#life-muscle';
+$('book').href=document.body.dataset.returnHref;
 $('eyebrow').textContent=birth?'발생학  /  EMBRYOLOGY':'근육 생리학  /  MUSCLE PHYSIOLOGY';
 $('title').textContent=document.title=birth?'한 세포가 나뉘는 동안':'종아리 근육 속으로';
 $('intro').textContent=birth?'수정란을 같은 배율로 돌려 보며 세포 수와 크기를 비교하세요. 마지막에는 배반포의 안쪽을 열어 봅니다.':'발뒤꿈치를 들 때 쓰는 근육에서 출발해, 그 안의 세포가 ATP를 다시 만드는 곳까지 확대해 보세요.';
@@ -30,26 +30,54 @@ answers.forEach(([label,feedback])=>{const b=document.createElement('button');b.
 function fallback(){const canvas=document.createElement('canvas');$('diagram').replaceChildren(canvas);view=createView(canvas,birth,true);$('model').hidden=true;$('mode').textContent='입체 표본 · 소프트웨어 렌더링';$('hint').textContent='드래그로 방향 변경 · 스크롤 확대';view.set(stage,cut);view.reset()}
 try{view=createView($('model'),birth)}catch{fallback()}
 $('model').addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
+const tour = birth ? [
+ [0,'투명대의 테두리를 눈에 담아 두세요. 지금 이 공간을 세포 하나가 차지합니다.'],
+ [1,'바깥 테두리는 그대로인데 가운데 경계가 생겼습니다. 이제 같은 공간에 세포가 둘입니다.'],
+ [2,'뒤편까지 네 세포가 들어 있습니다. 세포 수가 늘면서 세포 하나의 몫은 작아집니다.'],
+ [3,'안쪽 경계가 더 늘었습니다. 여덟 세포를 둘러싼 바깥 크기를 첫 장면과 비교해 보세요.'],
+ [4,'더 분열해 상실배를 거친 뒤의 배반포입니다. 먼저 바깥을 감싸는 세포층을 봅니다.', 'closed'],
+ [4,'앞쪽을 열었습니다. 안에는 빈 공간처럼 보이는 액체 찬 방과 한쪽 벽의 금빛 속세포덩이가 있습니다.', 'open']
+] : [
+ [0,'뒤꿈치를 들 때 장딴지근이 짧아지고 힘줄을 당깁니다. 다음 장면은 이 근육 안쪽입니다.'],
+ [1,'잘린 면에 보이는 작은 원 하나가 근육 섬유 하나입니다. 지금은 그 여러 개가 든 다발을 봅니다.'],
+ [2,'섬유 한 가닥은 기다란 세포입니다. 줄무늬 간격이 좁아지는 모습을 보세요. 수축에 ATP가 쓰입니다.', 'contract'],
+ [3,'같은 세포 안의 미토콘드리아입니다. 속막의 주름을 따라 ATP를 만드는 장치가 자리합니다.'],
+ [3,'ATP를 다시 합성해 모형의 눈금이 한 칸 찹니다. 실제 근육에서는 사용과 재합성이 동시에 이어집니다.', 'fill']
+];
+let shot=0, guiding=false, manual=false;
+function present(index) {
+ shot=index;
+ const [specimen,caption,action]=tour[shot];
+ if(action==='closed')cut=0;
+ if(action==='open')cut=78;
+ guiding=true;
+ try {
+  show(specimen);
+  if(action==='contract')$('use').click();
+  if(action==='fill')$('fill').click();
+  $('scene-caption').textContent=(shot+1)+' / '+tour.length+' · '+caption;
+ } finally {guiding=false}
+}
 let wantsPlayback=!reduced.matches, visible=false;
 function syncPlayback(){
  const running=wantsPlayback&&visible&&!document.hidden;
- if(running&&!timer)timer=setInterval(()=>{show(stage+1);if(stage===stages.length-1)stop()},5000);
+ if(running&&!timer)timer=setInterval(()=>{present(shot+1);if(shot===tour.length-1)stop()},6500);
  if(!running&&timer){clearInterval(timer);timer=null}
  for(const b of [$('play'),$('viewPlay')]){
-  b.textContent=running?'Ⅱ 관찰 멈춤':stage===stages.length-1?'↻ 다시 관찰':'▶ 연속 관찰';
+  b.textContent=running?'Ⅱ 관찰 멈춤':manual||shot===tour.length-1?'↻ 처음부터 관찰':'▶ 연속 관찰';
   b.setAttribute('aria-pressed',String(running));
  }
 }
-function stop(){wantsPlayback=false;syncPlayback()}
+function stop(){if(guiding)return;wantsPlayback=false;syncPlayback()}
 function togglePlayback(){
  if(timer)return stop();
- if(stage===stages.length-1)show(0);
+ if(manual||shot===tour.length-1){manual=false;if(!birth)stock=4;present(0)}
  wantsPlayback=true;
  if(!visible)$('viewer').scrollIntoView({block:'center',behavior:'instant'});
  syncPlayback();
 }
 function pauseOnInteraction(e){
- if(!e.target.closest?.('#play,#viewPlay')&&e.target.closest?.('button,input,select,a,#viewport'))stop();
+ if(!guiding&&!e.target.closest?.('#play,#viewPlay,#full')&&e.target.closest?.('button,input,select,a,#viewport')){manual=true;stop()}
 }
 for(const type of ['pointerdown','click','keydown','focusin','input','change','wheel'])document.addEventListener(type,pauseOnInteraction,{capture:true,passive:true});
 document.addEventListener('visibilitychange',syncPlayback);
@@ -60,7 +88,7 @@ function quickControls(i){
  if(birth&&i===4){const label=document.createElement('label');label.textContent='단면 ';const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=100;slider.value=cut;slider.oninput=()=>{$('cut').value=slider.value;$('cut').dispatchEvent(new Event('input'))};label.append(slider);wrap.append(label)}
  if(!birth){for(const [text,id] of [['근육 수축','use'],['ATP 재합성','fill']]){const b=document.createElement('button');b.textContent=text;b.onclick=()=>$(id).click();wrap.append(b)}const o=document.createElement('output');o.id='quickStock';wrap.append(o)}
 }
-function show(i,reset=true){cancelAnimationFrame(raf);inPulse=false;stage=i;const [name,latin,specimen,q,obs]=stages[i];$('latin').textContent=latin;$('specimen').textContent=specimen;$('question').textContent=q;$('observation').textContent=obs;$('legend').textContent=birth?(i===4?'청록 · 바깥 세포층　금빛 · 속세포덩이':'청록 테두리 · 투명대　살구색 · 세포'):(['분홍 · 근육　밝은 부분 · 힘줄','원기둥 하나 · 근육 섬유','가는 줄 · 근원섬유　금빛 · 미토콘드리아','바깥 윤곽 · 겉막　안쪽 주름 · 크리스타'][i]);
+function show(i,reset=true){cancelAnimationFrame(raf);inPulse=false;stage=i;if(!guiding)shot=tour.findIndex(frame=>frame[0]===i);const [name,latin,specimen,q,obs]=stages[i];$('latin').textContent=latin;$('specimen').textContent=specimen;$('question').textContent=q;$('observation').textContent=obs;$('scene-caption').textContent=obs;$('legend').textContent=birth?(i===4?'청록 · 바깥 세포층　금빛 · 속세포덩이':'청록 테두리 · 투명대　살구색 · 세포'):(['분홍 · 근육　밝은 부분 · 힘줄','원기둥 하나 · 근육 섬유','가는 줄 · 근원섬유　금빛 · 미토콘드리아','바깥 윤곽 · 겉막　안쪽 주름 · 크리스타'][i]);
  [...$('steps').children].forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));$('back').disabled=i===0;$('next').disabled=i===stages.length-1;$('control').replaceChildren();
  quickControls(i);syncPlayback();view.set(stage,cut);view.contract(0);if(reset)view.reset();
  if(birth&&i===4){$('control').innerHTML='<label for="cut">앞쪽 세포층 열기 <output id="cutValue"></output></label><input id="cut" type="range" min="0" max="100"><small>0%는 닫힌 표면, 100%는 깊게 연 단면입니다.</small>';$('cut').value=cut;$('cutValue').textContent=cut+'%';$('cut').oninput=e=>{stop();cut=Number(e.target.value);$('cutValue').textContent=cut+'%';view.set(stage,cut)}}
@@ -77,4 +105,4 @@ function focusMode(on){$('viewer').classList.toggle('expanded',on);document.body
 $('full').onclick=async()=>{if($('viewer').classList.contains('expanded')){focusMode(false);if(document.fullscreenElement)await document.exitFullscreen();return}focusMode(true);try{await $('viewer').requestFullscreen?.()}catch{/* The fixed viewport remains available in embedded browsers. */}};
 document.onfullscreenchange=()=>focusMode(!!document.fullscreenElement);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)focusMode(false)});
-show(0);new ResizeObserver(()=>view.resize()).observe(vp);
+present(0);new ResizeObserver(()=>view.resize()).observe(vp);

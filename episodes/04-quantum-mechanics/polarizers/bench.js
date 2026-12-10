@@ -1,9 +1,12 @@
+import {startTour} from '../../../assets/labs/optics-tour.js';
 const byId = id => document.getElementById(id);
 const positions = ['판 두 장만', '첫 판 앞에', '두 판 사이에', '마지막 판 뒤에'];
 const locations = [null, 0, 1, 2];
 let arrangement = 0;
 let reference = null;
-let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = reduced.matches;
+reduced.addEventListener('change', () => { if (reduced.matches) { paused = true; updateMotion(); } });
 
 function plate(x, filter) {
   const color = filter.adjustable ? '#e7b87f' : '#a0d9d2';
@@ -91,8 +94,9 @@ function render() {
   [...byId('positions').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===arrangement)));
 }
 
+let tourActive = true, tourMotion = false, stageVisible = false;
 function updateMotion() {
-  document.body.classList.toggle('halt', paused || document.hidden);
+  document.body.classList.toggle('halt', (tourActive ? !tourMotion : paused) || !stageVisible);
   byId('pause').textContent = paused ? '빛의 흐름 재생' : '빛의 흐름 멈추기';
 }
 positions.forEach((label,i)=>{
@@ -105,8 +109,27 @@ byId('angle').oninput=render;
 byId('reset').onclick=()=>{arrangement=0;reference=null;byId('angle').value=45;render();};
 byId('pause').onclick=()=>{paused=!paused;updateMotion();};
 document.addEventListener('visibilitychange', updateMotion);
-byId('expand').onclick=async()=>{if(document.fullscreenElement) await document.exitFullscreen();else await document.documentElement.requestFullscreen();};
-document.addEventListener('fullscreenchange',()=>byId('expand').textContent=document.fullscreenElement?'전체화면 닫기':'전체화면');
-if(!document.fullscreenEnabled) byId('expand').hidden=true;
 render();
 updateMotion();
+
+startTour({
+  stage: document.querySelector('.instrument'),
+  steps: [
+    {position:0, angle:45, caption:'세로판 뒤에는 입사광의 절반이 남습니다. 가로판 뒤의 검출기는 0%입니다.'},
+    {position:2, angle:45, caption:'두 판 사이에 45° 판을 끼웠습니다. 세로판 뒤 50%, 가운데 판 뒤 25%, 검출기에는 12.5%가 남습니다.'},
+    {position:3, angle:45, caption:'같은 45° 판을 가로판 뒤로 옮겼습니다. 가로판에서 이미 빛이 막혀 검출기는 다시 0%입니다.'},
+    {position:2, angle:0, caption:'조절판을 다시 가운데 두고 세로로 맞췄습니다. 가로판과 90° 차이가 나서 검출기는 어둡습니다.'},
+    {position:2, angle:45, caption:'가운데 판만 45°로 돌렸습니다. 양옆 판과의 각도 차이가 각각 45°가 되어 검출기에 다시 빛이 닿습니다.'},
+  ],
+  show(step) {
+    arrangement = step.position;
+    byId('angle').value = step.angle;
+    render();
+  },
+  motion(active, animate, visible) {
+    tourActive = active;
+    tourMotion = animate;
+    stageVisible = visible;
+    updateMotion();
+  }
+});
