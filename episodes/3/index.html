@@ -921,10 +921,11 @@ return {spec:pairSpec,draw:pairDraw};})();
           card.querySelector('h3').parentElement.append(status);
           card.setAttribute('aria-describedby',status.id);
         }
-        const count = Object.keys(entry.answers || {}).length;
-        status.textContent = !entry.updated ? '아직 안 읽음' :
-          [entry.done ? '완독' : '읽는 중', entry.chapter ? '마지막 위치 ' + entry.chapter + '장' : '도입부',
-           '최대 도달 ' + (entry.furthest ?? entry.percent ?? 0) + '%', count ? '푼 퀴즈 ' + count + '개' : ''].filter(Boolean).join(' · ');
+        const position = entry.chapter ? entry.chapter + '장' : '도입부';
+        status.textContent = entry.updated
+          ? '마지막으로 읽은 날 ' + new Date(entry.updated).toLocaleDateString('ko-KR') +
+            ' · ' + (entry.done ? '완독' : position + '까지 읽음')
+          : '아직 안 읽음';
         if (entry.updated && !entry.done && (!last || entry.updated > last.time))
           last = {time:entry.updated, card};
       }
