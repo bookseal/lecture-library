@@ -531,35 +531,52 @@ function lateCaption(chapter,t) {
 (() => {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const duration = 12000;
-  let active = null;
+  const visible = new Set();
   const players = new WeakMap();
-  const paintObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      players.get(entry.target).draw();
-      paintObserver.unobserve(entry.target);
-    }
-  }, {rootMargin: '500px'});
+  function sync(player) {
+    if (document.hidden || !visible.has(player)) player.pause();
+    else if (!reducedMotion.matches && !player.manual && !player.running) player.play();
+  }
   const visibility = new IntersectionObserver(entries => {
     for (const entry of entries) {
       const player = players.get(entry.target);
-      if (!entry.isIntersecting && player === active) player.pause();
-      if (entry.intersectionRatio >= .7 && player.preview) {
-        player.preview = false;
-        if (!active && !document.hidden && !reducedMotion.matches) player.play();
-      }
+      if (entry.isIntersecting) {
+        visible.add(player);
+        player.draw();
+      } else visible.delete(player);
+      sync(player);
     }
-  }, {threshold: [0, .7]});
-  document.addEventListener('visibilitychange', () => { if (document.hidden) active?.pause(); });
-  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) active?.pause(); });
+  });
+  function syncVisible() { visible.forEach(sync); }
+  document.addEventListener('visibilitychange', syncVisible);
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) visible.forEach(player => player.pause());
+    else syncVisible();
+  });
 
+  const clip = document.querySelector('main figure video');
+  if (clip) {
+    clip.muted = true;
+    const player = {
+      manual: false, running: false, draw() {},
+      pause() { if (!clip.paused) clip.pause(); },
+      play() { clip.play().catch(() => {}); }
+    };
+    clip.addEventListener('play', () => { player.running = true; player.manual = false; });
+    clip.addEventListener('pause', () => {
+      player.running = false;
+      if (visible.has(player) && !document.hidden && !reducedMotion.matches && !clip.ended) player.manual = true;
+    });
+    players.set(clip,player);
+    visibility.observe(clip);
+  }
   for (const section of document.querySelectorAll('section[id^="c"]')) {
     const chapter = Number(section.id.slice(1));
     const scene = chapter <= 11 ? earlyScene : chapter <= 22 ? middleScene : lateScene;
     const describe = chapter <= 11 ? earlyCaption : chapter <= 22 ? middleCaption : lateCaption;
     const figures = [...section.querySelectorAll('figure')].filter(figure =>
       figure.matches('.paragraph-figure') || ([10, 30].includes(chapter) && figure.querySelector('svg')));
-    figures.forEach((figure, index) => {
+    figures.forEach(figure => {
       const overview = figure.querySelector('svg');
       const phase = Math.max(0, Array.from(overview.children).findIndex(tile => tile.classList.contains('lit')));
       const panel = document.createElement('div');
@@ -587,16 +604,16 @@ function lateCaption(chapter,t) {
         steps.forEach((button,i) => button.setAttribute('aria-pressed', String(step === i)));
       }
       const player = {
-        preview: index === 0,
+        manual: false,
+        running: false,
         draw,
         pause() {
           cancelAnimationFrame(frame);
-          if (active === player) active = null;
+          player.running = false;
           play.textContent = t >= 1 ? '다시 보기' : '재생';
         },
         play() {
-          active?.pause();
-          active = player;
+          player.running = true;
           if (t >= 1) t = 0;
           const start = performance.now() - t * duration;
           play.textContent = '멈춤';
@@ -613,19 +630,17 @@ function lateCaption(chapter,t) {
         }
       };
       play.onclick = () => {
-        player.preview = false;
-        if (active === player) player.pause();
-        else player.play();
+        if (player.running) { player.manual = true; player.pause(); }
+        else { player.manual = false; player.play(); }
       };
       steps.forEach((button,i) => button.onclick = () => {
-        player.preview = false;
-        active?.pause();
+        player.manual = true;
         t = (i + .5) / 3;
         player.pause();
         draw();
       });
       players.set(figure, player);
-      paintObserver.observe(figure);
+      draw();
       visibility.observe(figure);
     });
   }

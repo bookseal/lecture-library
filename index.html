@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="자연과학 강의를 문답과 그림, 퀴즈로 따라 읽는 YouTube 읽기 모드">
+  <meta name="description" content="영상의 설명을 문답과 그림, 퀴즈로 따라 읽는 YouTube 읽기 모드">
   <title>YouTube 읽기 모드</title>
   <style>
     * { box-sizing: border-box }
@@ -17,7 +17,7 @@
     ul { list-style: none; margin: 0; padding: 0 }
     .book { display: grid; grid-template-columns: minmax(200px, 37%) minmax(0, 1fr); gap: clamp(20px, 5vw, 48px); align-items: center; color: inherit; text-decoration: none; padding-block: 14px 28px }
     .thumbnail { display: block; position: relative }
-    .thumbnail img { width: 100%; height: auto; display: block; border-radius: 8px }
+    .thumbnail img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; display: block; border-radius: 8px }
     .runtime { position: absolute; bottom: 6px; right: 6px; padding: 1px 6px; border-radius: 4px; background: #111e; color: white; font: 600 14px/1.5 system-ui, sans-serif; font-variant-numeric: tabular-nums }
     h3 { font-size: clamp(24px, 4vw, 38px); line-height: 1.32; margin: 4px 0 10px }
     .book p { margin: 8px 0 }
@@ -30,7 +30,7 @@
 </head>
 <body>
   <main>
-    <header><h1>YouTube 읽기 모드</h1><p>자연과학 강의를 문답과 그림으로 따라 읽고, 퀴즈로 이해를 확인합니다.</p></header>
+    <header><h1>YouTube 읽기 모드</h1><p>영상의 설명을 문답과 그림으로 따라 읽고, 퀴즈로 이해를 확인합니다.</p></header>
     <section aria-labelledby="catalog">
       <h2 id="catalog">강의 목록</h2>
       <ul>
@@ -46,6 +46,20 @@
             <span class="read">강의 읽기 →</span>
           </div>
         </a></li>
+        <li><a class="book" href="lectures/llm-attention.html" aria-labelledby="llm-attention-title"><span class="thumbnail"><img src="thumbnails/jG_dNbLFa6c.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 23:06">23:06</span></span>
+          <div><p class="meta">ZeroCho TV</p><h3 id="llm-attention-title">LLM 7분만에 설명해드림. Attention is all you need 논문 핵심만 정리</h3><p class="meta">게시일 <time datetime="2026-11-14">2026년 11월 14일</time> · 읽기 구간 5개 · 퀴즈 5개</p><span class="read">강의 읽기 →</span></div></a></li>
+        <li><a class="book" href="lectures/power-of-vulnerability.html" aria-labelledby="power-of-vulnerability-title"><span class="thumbnail"><img src="thumbnails/iCvmsMzlF7o.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 20:50">20:50</span></span>
+          <div><p class="meta">TED</p><h3 id="power-of-vulnerability-title">The Power of Vulnerability | Brené Brown | TED</h3><p class="meta">게시일 <time datetime="2011-01-03">2011년 1월 3일</time> · 읽기 구간 4개 · 퀴즈 4개</p><span class="read">강의 읽기 →</span></div></a></li>
+        <li><a class="book" href="lectures/inspire-action.html" aria-labelledby="inspire-action-title"><span class="thumbnail"><img src="thumbnails/qp0HIF3SfI4.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 18:35">18:35</span></span>
+          <div><p class="meta">TED</p><h3 id="inspire-action-title">How Great Leaders Inspire Action | Simon Sinek | TED</h3><p class="meta">게시일 <time datetime="2010-05-04">2010년 5월 4일</time> · 읽기 구간 4개 · 퀴즈 4개</p><span class="read">강의 읽기 →</span></div></a></li>
+        <li><a class="book" href="lectures/the-brain-and-belief.html" aria-labelledby="the-brain-and-belief-title"><span class="thumbnail"><img src="thumbnails/kupTdFpxAks.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 45:32">45:32</span></span>
+          <div><p class="meta">심리학 고양이</p><h3 id="the-brain-and-belief-title">자기 뇌에 속은 사람들 (통합본)</h3><p class="meta">게시일 <time datetime="2026-12-09">2026년 12월 9일</time> · 읽기 구간 10개 · 퀴즈 10개</p><span class="read">강의 읽기 →</span></div></a></li>
+        <li><a class="book" href="lectures/buddhism-and-suffering.html" aria-labelledby="buddhism-and-suffering-title"><span class="thumbnail"><img src="thumbnails/dijiewvOJ-8.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 32:53">32:53</span></span>
+          <div><p class="meta">너진똑 NJT BOOK</p><h3 id="buddhism-and-suffering-title">불교, 이 영상 하나로 끝냅니다 : 통합판</h3><p class="meta">게시일 <time datetime="2026-09-19">2026년 9월 19일</time> · 읽기 구간 7개 · 퀴즈 7개</p><span class="read">강의 읽기 →</span></div></a></li>
+        <li><a class="book" href="lectures/dreams-as-experiments.html" aria-labelledby="dreams-as-experiments-title"><span class="thumbnail"><img src="thumbnails/PVIrUc4gqqE.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 38:39">38:39</span></span>
+          <div><p class="meta">원빅월드쇼 | One Big World Show | 1BWS</p><h3 id="dreams-as-experiments-title">&#x27;롱폼특강&#x27; 당신의 꿈이 실패하는 이유 (feat. 부모님과 선배들의 &#x27;독이 든&#x27; 조언) | 꿈 동기부여 성공</h3><p class="meta">게시일 <time datetime="2025-07-31">2025년 7월 31일</time> · 읽기 구간 8개 · 퀴즈 8개</p><span class="read">강의 읽기 →</span></div></a></li>
+        <li><a class="book" href="lectures/work-in-2027.html" aria-labelledby="work-in-2027-title"><span class="thumbnail"><img src="thumbnails/gywsXH_N12k.jpg" width="1280" height="720" alt="" loading="lazy"><span class="runtime" aria-label="영상 길이 1:01:47">1:01:47</span></span>
+          <div><p class="meta">김현정의 고수다</p><h3 id="work-in-2027-title">&quot;2027년은 &#x27;이렇게&#x27; 바뀝니다&quot; 당장 실천할 3가지 행동 | 송길영 작가</h3><p class="meta">게시일 <time datetime="2026-11-26">2026년 11월 26일</time> · 읽기 구간 12개 · 퀴즈 12개</p><span class="read">강의 읽기 →</span></div></a></li>
       </ul>
     </section>
   </main>
