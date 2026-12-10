@@ -1,0 +1,51 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c121b;
+  --panel: #121c2a;
+  --stroke: #35495e;
+  --ink: #edf6ff;
+  --muted: #abbdce;
+  --mint: #7be0c9;
+  --gold: #ffcd81;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.62 system-ui, sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+main { max-width: 950px; margin: auto; padding: 1.2rem clamp(14px, 4vw, 45px) 3rem; }
+nav, .controls { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+nav { justify-content: space-between; }
+a { color: var(--mint); text-underline-offset: 4px; }
+header { margin: 2rem 0 1.2rem; }
+h1 { font-size: clamp(1.65rem, 4vw, 3rem); line-height: 1.2; letter-spacing: -.035em; margin: .3rem 0; }
+header p, .reading p { margin: .55rem 0; }
+header p { color: var(--muted); }
+.workbench { border: 1px solid var(--stroke); border-radius: 14px; overflow: hidden; background: var(--panel); }
+#diagram { background: radial-gradient(ellipse at 76% 3%, #20334a, #131d2a 70%); }
+svg { width: 100%; height: auto; vertical-align: middle; }
+svg text { font: 15px system-ui, sans-serif; fill: var(--ink); }
+svg .small { font-size: 13px; fill: var(--muted); }
+svg .head { font-size: 18px; font-weight: 650; }
+svg .mono { font: 15px ui-monospace, monospace; }
+.controls { padding: .8rem; border-top: 1px solid var(--stroke); }
+.controls label { font-weight: 650; }
+select,button { font: inherit; font-size: .92rem; color: var(--ink); background: #1c2a3a; border: 1px solid #50677a; padding: .48rem .75rem; border-radius: 6px; cursor: pointer; }
+select { min-width: 7.2em; max-width: 100%; }
+#play { margin-inline-start: auto; }
+button:hover,select:hover { border-color: var(--mint); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.reading { max-width: 72ch; }
+.reading h2 { font-size: clamp(1.2rem, 3vw, 1.55rem); margin: 1.4rem 0 .25rem; }
+#assumption { color: var(--muted); font-size: .93rem; }
+@media(max-width: 600px) {
+  main { padding-inline: 10px; }
+  .controls { gap: .45rem; }
+  .controls label { width: 100%; }
+  #play { margin-inline-start: 0; }
+  #diagram { overflow-x: auto; }
+  svg { min-width: 465px; }
+}
+.saved { margin: 1.5rem 0 0; padding: 1rem; background: var(--panel); border: 1px solid var(--stroke); border-radius: 10px; }
+.saved h2 { font-size: 1.15rem; }
+.saved > div { overflow-x: auto; }
+.model-expanded main { width: 100%; max-width: 1320px; }
+.model-expanded header { margin: .8rem 0; }
+.model-expanded #diagram svg { height: clamp(270px, 52vh, 640px); }
