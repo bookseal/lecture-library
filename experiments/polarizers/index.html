@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>세 장의 편광판 · 유튜브 읽기 모드</title>
+<link rel="stylesheet" href="bench.css">
+<body><main><nav><a href="../../lectures/quantum-mechanics.html#polarizer-bench">← 양자역학 13장</a><button id="expand">전체화면</button></nav>
+<header><p>광학 실험 · 편광</p><h1>세 장의 편광판</h1><p>서로 직각인 두 판을 지나면 검출기는 어두워집니다. 비스듬한 판 한 장을 어디에 넣으면 빛이 다시 보일까요?</p></header>
+<section class="instrument"><div class="readout"><span>검출기에 도달한 빛<br><small>입사광 = 100%</small></span><output id="meter">0%</output></div>
+<svg id="scene" viewBox="0 0 960 285" role="img" aria-labelledby="drawing desc"><title id="drawing">편광판 광학대</title><desc id="desc"></desc><defs>
+<linearGradient id="metal" x2="0" y2="1"><stop stop-color="#648089"/><stop offset=".2" stop-color="#233941"/><stop offset="1" stop-color="#0b161c"/></linearGradient>
+<pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="matrix(1 0 -.6 .49 0 151)"><path d="M30 0H0V30" fill="none" stroke="#48717a" opacity=".34"/></pattern>
+<radialGradient id="spot"><stop stop-color="white"/><stop offset=".33" stop-color="#b4ffe0"/><stop offset="1" stop-color="#55f1b4" stop-opacity="0"/></radialGradient></defs>
+<path d="M0 250L92 157H960V285H0Z" fill="url(#grid)"/><path d="M54 204H913L877 224H18Z" fill="url(#metal)"/><g id="apparatus"></g></svg>
+<div id="profile" aria-label="통과 순서에 따른 세기"></div></section>
+<section class="panel"><h2>비스듬한 판의 자리</h2><div id="positions" role="group" aria-label="비스듬한 판 위치"></div><label for="angle">비스듬한 판의 투과축 <output id="angleOut">45°</output></label><input type="range" min="0" max="90" value="45" id="angle"><div class="scale"><span>0° · 세로</span><span>45°</span><span>90° · 가로</span></div><p id="finding" aria-live="polite"></p><button id="hold">이 배치와 세기 보관</button> <button id="reset">처음 배치로</button> <button id="pause">빛의 흐름 멈추기</button><p id="comparison" hidden aria-live="polite"></p></section>
+<section class="panel projection"><div><h2>판을 정면에서 보면</h2><p>앞 판을 지난 전기장의 방향을 흰 화살표로 그렸습니다. 화살표의 끝에서 다음 판의 축까지 수선을 내리면, 새 방향으로 남는 진폭을 읽을 수 있습니다.</p><label for="boundary">관찰할 두 판</label><select id="boundary"></select><p id="projection-note"></p></div><svg viewBox="0 0 290 240" role="img" aria-label="흰색 입사 진폭을 다음 판의 금색 투과축에 정사영한 그림"><g id="vector"></g></svg></section>
+<details><summary>눈금과 그림 읽기</summary><p>입사광은 여러 방향의 편광이 고르게 섞인 빛입니다. 이상적인 첫 편광판은 평균적으로 절반을 통과시킵니다. 그다음 판부터는 바로 앞 판과 이루는 각을 θ라고 할 때 직전 세기의 cos²θ만큼 통과합니다. 그림 속 흰 선은 각 판이 통과시키는 전기장의 진동 방향입니다. 움직이는 점선은 빛의 진행 방향을 표시합니다.</p></details></main><script type="module" src="bench.js"></script></body></html>
