@@ -107,6 +107,7 @@ const steps=guides[key], dwell=7800;
 let step=0, guided=true, inView=false, timer=null, started=0, remaining=dwell;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let playing=!reduced.matches;
+window.readLabWorld = () => ({conditions: conditions(), playing});
 function animateScene(){
   animations.forEach(animation=>animation.cancel());
   const shapes=[...el('observation').children];
@@ -198,7 +199,7 @@ el('play').onclick=()=>{
 };
 el('pause').onclick=()=>{playing=false;syncMotion()};
 el('replay').onclick=()=>{playing=true;showStep(0)};
-new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;syncMotion()}).observe(el('scene'));
+window.observeLabView(el('scene'),value=>{inView=value;syncMotion()});
 document.addEventListener('visibilitychange',syncMotion);
 reduced.addEventListener('change',()=>{if(reduced.matches){playing=false;syncMotion();animations.forEach(animation=>animation.finish())}});
 function render(){

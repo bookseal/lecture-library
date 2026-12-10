@@ -28,7 +28,8 @@ function render() {
   // Keep the last two thirds of each scene still so the reader can inspect the numbers.
   const progress = Math.floor(Math.min(1,elapsed/1650)*36)/36;
   if (lastProgress!==progress || previousIndex!==index) {
-    const [drawing,finding,explanation] = model.scene(index,progress);
+    const [drawing,finding,explanation,world] = model.scene(index,progress);
+    document.body.worldModelState = {...world,index,progress};
     diagram.innerHTML = svg(drawing,model.options[index]+' · '+finding);
     if (previousIndex!==index) {
       condition.value=String(index);
@@ -38,6 +39,7 @@ function render() {
     previousIndex=index;
     lastProgress=progress;
   }
+  document.body.worldModelState.playing = running;
   play.textContent=running?'일시정지':'자동 재생';
   play.setAttribute('aria-label', running?'자동 진행 일시정지':'자동 진행 재생');
 }
@@ -110,10 +112,7 @@ compare.addEventListener('click',()=>{
 });
 
 document.addEventListener('visibilitychange',schedule);
-new IntersectionObserver(([entry])=>{
-  visible=entry.isIntersecting;
-  schedule();
-}).observe(diagram);
+window.observeLabView(diagram,value=>{visible=value;schedule()});
 reduced.addEventListener('change',()=>{
   if (reduced.matches) manualSelect(index);
 });

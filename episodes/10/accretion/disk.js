@@ -10,6 +10,7 @@ const scenes = [
 let stage=0, time=0, play=!reduced.matches, visible=false, frame=0, previous=null;
 let mass=0,hits=0,flash=0,impactAngle=0,objects=[],w=1,h=1,ratio=1;
 const baseMass=[5,9,21,45], piece=[1,2,4,8];
+window.readLabWorld = () => ({stage, mass, initialMass: baseMass[stage], objects, flash, impactAngle, playing: play});
 function random(seed) {
   return () => ((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 }
@@ -127,6 +128,6 @@ $('next').onclick=()=>{play=false;select((stage+1)%4);schedule()};
 $('again').onclick=()=>{play=!reduced.matches;select(0);schedule()};
 $('one').onclick=()=>{play=false;const b=objects.reduce((a,b)=>a.t>b.t?a:b);collision(b.angle+.42);b.t=0;b.angle+=2.12;draw();schedule()};
 new ResizeObserver(resize).observe(canvas);
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;schedule()}).observe(canvas);
+window.observeLabView(canvas,value=>{visible=value;schedule()});
 document.addEventListener('visibilitychange',schedule);reduced.addEventListener('change',()=>{if(reduced.matches){play=false;schedule()}});
 select(0);resize();

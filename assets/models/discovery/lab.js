@@ -30,7 +30,7 @@ function playback(draw,duration){
  }
  function start(){stop();paused=false;if(preference.matches&&!explicitMotion){finish();return}elapsed=0;draw(0);sync()}
  function sync(){stop();if(visible&&!document.hidden&&!paused&&elapsed<duration)frame=requestAnimationFrame(tick)}
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe($('scene'));
+ window.observeLabView($('scene'),value=>{visible=value;sync()});
  document.addEventListener('visibilitychange',sync);
  preference.addEventListener('change',()=>{if(preference.matches)finish()});
  return {start,finish,allowMotion(value){explicitMotion=value},pause(){paused=true;stop()},resume(){if(paused){paused=false;sync()}}};
@@ -92,7 +92,7 @@ function guide(steps,animation){
   for(const event of ['click','input','change'])el.addEventListener(event,takeControl,true);
  }
  function visibility(){stopClock();schedule()}
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;visibility()}).observe($('scene'));
+ window.observeLabView($('scene'),value=>{visible=value;visibility()});
  document.addEventListener('visibilitychange',visibility);
  reduced.addEventListener('change',()=>{if(reduced.matches){animation?.allowMotion(false);pause()}});
  enter(0);
@@ -100,6 +100,7 @@ function guide(steps,animation){
 function brain(){
  title('어느 손이 단서를 보았을까?','the-brain-and-belief','가운데 십자를 보세요. 두 그림이 사라지면 응답 방식을 바꿔 같은 참가자가 어떤 단서를 쓸 수 있었는지 비교하세요.','분리뇌 실험대','VISUAL FIELD / 150 ms','강의 속 분리뇌 사례의 경로를 단순화했습니다. 이 참가자는 주로 왼쪽 반구에서 말하기를 처리하며 양쪽 눈을 뜨고 중앙을 주시한다고 가정합니다. 시야를 나누는 실험이며 개인의 뇌 기능을 측정하지 않습니다. 노출 시간은 브라우저에 따라 달라집니다.');
  let stage='idle',swapped=false,mode=0,timer,entries=[];
+ window.readLabWorld = () => ({stage, swapped, mode});
  const modes=['왼손으로 고르기','오른손으로 고르기','말로 답하기'];
  const cueNames=['눈 덮인 풍경','닭발'];
  function icon(i,x,y=155,scale=1){return `<g transform="translate(${x},${y}) scale(${scale})">`+(i===0?path('M-82 32l46-63 23 28 30-49 66 84z','#8cbac4')+path('M-36-31l-15 21 13-4 9 7 7-7zm53-21L-1-22l16-8 12 9 9-6z','#f7fbf4')+[-67,0,60].map((n,i)=>circle(n,-48-i%2*12,3,'#effaff')).join(''):path('M-3-57l12 2-5 64 38 18-4 7L0 23l-24 30-8-5 19-35-40 8-2-7 45-18z',gold,'#b7854c',3))+'</g>'}
@@ -179,6 +180,7 @@ function brain(){
 function earth(){
  title('얕은 바다에 층을 남기려면','earth-formation','바닥의 미생물 매트에 퇴적물을 보내고 다음 주기로 넘어가세요. 단면을 열어 각 층이 어떤 환경에서 만들어졌는지 찾아보세요.','얕은 바다 퇴적 수조','SEDIMENT / CROSS SECTION','실제 스트로마톨라이트는 입자 포획·결합, 광물 침전 등 여러 과정으로 자랍니다. 이 수조는 포획과 매몰만 보여 줍니다. 한 주기의 길이와 화면의 두께는 실제 연대·두께를 뜻하지 않습니다.');
  let layers=[],mat=true,cut=false,selected=-1;
+ window.readLabWorld = () => ({layers, mat, cut, selected, load: Number($('load').value), growth});
  const colors=['#a98b64','#ceb087','#dbc69d'];
  const base=x=>305-39*Math.exp(-((x-230)**2)/6500)-19*Math.exp(-((x-530)**2)/3800);
  let growth=1;
@@ -243,6 +245,7 @@ function attention(){
  const cases=[['돈을','맡긴','은행'],['불에','볶은','은행']];
  const values=[[[4,0],[3,1],[2,2]],[[0,4],[1,3],[2,2]]];
  let c=0,token=0;const xy=([x,y])=>[88+x*78,325-y*61];
+ window.readLabWorld = () => ({context: c, token, share: Number($('share').value)/100});
  function paint(progress){const share=+$('share').value/100, weights=[share*.6,share*.4,1-share],parts=values[c].map((v,i)=>v.map(k=>k*weights[i]));let sum=[0,0],s=grid,colors=[teal,gold,'#cca9ef'];
  for(let i=0;i<=4;i++){const [x,y]=xy([i,i]);s+=line(x,81,x,325,'#344b56',1)+line(88,y,400,y,'#344b56',1)+text(x,346,i,13)+text(67,y+4,i,13)}
  s+=text(400,374,'금융 단서 →',15)+text(82,50,'열매 단서 ↑',15);

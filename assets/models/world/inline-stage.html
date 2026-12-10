@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D 실습</title><link rel="stylesheet" href="world.css">
+<style>html,body{margin:0;background:#19292e;color:#fff;font:16px system-ui}body.world-layout{margin:0}body.world-layout #world-stage{inset:0;border:0}#status{margin:2rem}#world-stage .world-caption{max-width:72%}</style></head>
+<body><p id="status" role="status">3D 장면을 여는 중입니다.</p><script type="module">
+import {openWorld} from './view-stage.js';
+const host=frameElement?.labHost;
+if(host){
+  try{
+    await openWorld(host.key,matchMedia('(min-width:1px)'),host);
+    document.querySelector('#status').hidden=true;
+  } catch(e) {
+    document.querySelector('#status').textContent='3D 장면을 열 수 없습니다. 옆의 도해에서 같은 조건을 조작할 수 있습니다.';
+    console.warn(e);
+  }
+}else document.querySelector('#status').textContent='강의 본문의 3D 실습 열기를 눌러 시작하세요.';
+</script></body></html>

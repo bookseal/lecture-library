@@ -1,0 +1,16 @@
+.inline-world-start,.inline-world-actions button{cursor:pointer;border:1px solid #62877f;border-radius:.4rem;background:#193730;color:#c9f3e3;padding:.5em .85em;font:650 .9rem/1.45 system-ui}
+.inline-world-start:focus-visible,.inline-world-actions button:focus-visible{outline:3px solid #ffd598;outline-offset:3px}
+.inline-world-open{overflow:hidden}
+dialog.inline-world[open]{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;background:#142026;color:#edf1f5;display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,29vw,460px);overflow:hidden}
+dialog.inline-world::backdrop{background:#11191e}
+.inline-world iframe{display:block;width:100%;height:100%;border:0}
+.inline-world-rail{padding:1.1rem;overflow:auto;min-height:0;line-height:1.6}
+.inline-world-actions{position:sticky;z-index:2;top:0;display:flex;justify-content:space-between;gap:.5rem;padding:.45rem;background:#142026}
+.inline-world-rail :is(figure.experiment,.reader-lab){box-sizing:border-box;max-width:100%;margin:.8rem 0;padding:1rem}
+.inline-world-rail .inline-world-start{display:none}
+.inline-world-rail .lab-visual,.inline-world-rail .lab-controls{max-width:100%}
+.inline-world-rail .lab-visual{display:block}
+.inline-world-rail svg{width:100%;height:auto}
+.inline-world.stage-only[open]{grid-template-columns:100%}
+.inline-world.stage-only .inline-world-rail{position:absolute;right:0;top:0;bottom:0;width:350px;opacity:0;pointer-events:none;z-index:-1}
+@media(max-width:899px){.inline-world-start{display:none}}

@@ -37,6 +37,7 @@
   }
  }
  function update(){
+  document.body.worldModelState={step,playing:running,tokens,...values(step)};
   slider.value=step;id('value').textContent=step+cfg.unit;
   id('caption').textContent=kind==='series'?'입력 마지막 칸의 ‘'+tokens[step+2]+'’ 다음에 실제로 오는 조각은 ‘'+tokens[step+3]+'’입니다.':kind==='pre'?'학습 '+step+'회. 정답 ‘내린다’의 확률은 '+(100*values(step).p[0]).toFixed(1)+'%입니다. 이 확률이 높아질수록 아래 손실은 작아집니다.':'업데이트 '+step+'회. 같은 질문에서 직접 답하는 출력의 확률은 '+(100*values(step).p[0]).toFixed(1)+'%입니다. 아래에서 실제로 바뀐 네 가중치를 확인하세요.';
   id('play').textContent=running?'멈춤':step===cfg.max?'처음부터 보기':'재생';id('next').disabled=step===cfg.max;draw();
@@ -46,6 +47,6 @@
  slider.oninput=()=>{step=Number(slider.value);running=false;phase=1700;sync()};
  id('next').onclick=()=>{step++;running=false;phase=1700;sync()};
  id('play').onclick=()=>{if(!running&&step===cfg.max){step=0;phase=0}running=!running;sync()};
- new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(canvas);
+ window.observeLabView(canvas,value=>{visible=value;sync()});
  document.addEventListener('visibilitychange',sync);motion.addEventListener('change',()=>{if(motion.matches){running=false;sync()}});sync();
 })();

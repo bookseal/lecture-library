@@ -62,6 +62,7 @@ function render() {
     readings.push(gain < 1e-12 ? 0 : readings[i]*gain);
   }
   const final = readings.at(-1);
+  window.readLabWorld = () => ({filters, readings, boundary: Number(byId('boundary').value), playing: tourActive ? tourMotion : !paused});
   showProjection(filters);
   const centers = filters.length === 2 ? [347,637] : [260,478,696];
   const edges = [120,...centers,842];

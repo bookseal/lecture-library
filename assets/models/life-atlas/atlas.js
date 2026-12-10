@@ -61,6 +61,7 @@ function present(index) {
  } finally {guiding=false}
 }
 let wantsPlayback=!reduced.matches, visible=false;
+window.readLabWorld = () => ({stage, cut, stock, inPulse, playing: wantsPlayback});
 function syncPlayback(){
  const running=wantsPlayback&&visible&&!document.hidden;
  if(running&&motionFrame===null){previousTime=null;motionFrame=requestAnimationFrame(tick)}
@@ -106,7 +107,7 @@ function pauseOnInteraction(e){
 for(const type of ['pointerdown','click','keydown','focusin','input','change','wheel'])document.addEventListener(type,pauseOnInteraction,{capture:true,passive:true});
 document.addEventListener('visibilitychange',syncPlayback);
 reduced.addEventListener('change',e=>{if(e.matches)stop()});
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting&&entry.intersectionRatio>=.12;syncPlayback()},{threshold:[0,.12]}).observe($('viewer'));
+window.observeLabView($('viewer'),value=>{visible=value;syncPlayback()},.12);
 function quickControls(i){
  const wrap=$('quickControl');wrap.replaceChildren();$('quick').value=String(i);
  if(birth&&i===4){const label=document.createElement('label');label.textContent='단면 ';const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=100;slider.value=cut;slider.oninput=()=>{$('cut').value=slider.value;$('cut').dispatchEvent(new Event('input'))};label.append(slider);wrap.append(label)}
@@ -128,6 +129,6 @@ const actions={ArrowLeft:()=>view.rotate(-.24,0),ArrowRight:()=>view.rotate(.24,
 vp.onkeydown=e=>{if(actions[e.key]){e.preventDefault();actions[e.key]()}};for(const [id,key] of [['left','ArrowLeft'],['right','ArrowRight'],['plus','+'],['minus','-']])$(id).onclick=actions[key];$('home').onclick=()=>view.reset();
 function focusMode(on){$('viewer').classList.toggle('expanded',on);document.body.classList.toggle('expandedView',on);$('full').textContent=on?'전체 화면 닫기 ⛶':'전체 화면 ⛶';view.resize()}
 $('full').onclick=async()=>{if($('viewer').classList.contains('expanded')){focusMode(false);if(document.fullscreenElement)await document.exitFullscreen();return}focusMode(true);try{await $('viewer').requestFullscreen?.()}catch{/* The fixed viewport remains available in embedded browsers. */}};
-document.onfullscreenchange=()=>focusMode(!!document.fullscreenElement);
+document.onfullscreenchange=()=>focusMode(document.fullscreenElement===$('viewer'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.fullscreenElement)focusMode(false)});
 present(0);new ResizeObserver(()=>view.resize()).observe(vp);

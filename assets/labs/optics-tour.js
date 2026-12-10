@@ -16,8 +16,9 @@ export function startTour({stage, steps, show, motion}) {
   }
   function schedule() {
     clearTimeout(timer);
-    const animate = active && running && visible && !document.hidden;
-    motion(active, animate, visible && !document.hidden);
+    const inView = visible || document.body.classList.contains('world-layout');
+    const animate = active && running && inView && !document.hidden;
+    motion(active, animate, inView && !document.hidden);
     toggle.textContent = active && running ? '시연 멈춤' : '시연 재생';
     if (animate) timer = setTimeout(() => {
       if (index === steps.length - 1) running = false;
@@ -53,7 +54,7 @@ export function startTour({stage, steps, show, motion}) {
   for (const type of ['click', 'input', 'change']) {
     document.addEventListener(type, event => {
       if (event.target.closest('button, input, select') &&
-          !event.target.closest('#full, #focus, #expand')) takeOver(event);
+          !event.target.closest('#full, #focus, #expand, #world-stage, #world-launch')) takeOver(event);
     }, true);
   }
   for (const type of ['pointerdown', 'wheel', 'keydown']) {
@@ -67,6 +68,7 @@ export function startTour({stage, steps, show, motion}) {
     schedule();
   }).observe(stage);
   document.addEventListener('visibilitychange', schedule);
+  document.addEventListener('labviewchange', schedule);
   reduced.addEventListener('change', () => {
     if (reduced.matches) running = false;
     schedule();

@@ -69,6 +69,7 @@ function transitionScene(markup, animate){
 }
 function render(animate=false){
   const state = model.draw(values);
+  document.body.worldModelState = {...state.world, playing};
   $('caption').textContent = state.caption;
   transitionScene(state.svg,animate);
   $('result').textContent = state.result;
@@ -98,6 +99,6 @@ $('pin').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',schedule);
 reduced.addEventListener('change',event=>{if(event.matches){playing=false;render();schedule();}});
-new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;schedule();}).observe($('scene'));
+window.observeLabView($('scene'),value=>{visible=value;schedule()});
 render();
 schedule();

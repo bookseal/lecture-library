@@ -39,7 +39,7 @@ export const models = {
       const chunks=dictionary ? ['red',' fox',end?'!':'.'] : ['r','ed',' ','f','ox',end?'!':'.'];
       const ids=dictionary ? [21,22,end?24:23] : [1,2,3,4,5,end?7:6];
       const original=chunks.join('');
-      return {caption:'문자 → 사전 속 조각 → 번호 → 복원',svg:text(25,30,'원문   '+original,'big')+
+      return {world:{chunks,ids},caption:'문자 → 사전 속 조각 → 번호 → 복원',svg:text(25,30,'원문   '+original,'big')+
         text(25,72,'사전에서 고른 조각','sub')+cards(chunks.map(v=>v.replace(' ','␣')),84,blue)+
         text(25,156,'토큰 ID','sub')+cards(ids,168,mint)+text(25,250,'복원   '+original,'big'),
         result:'“'+original+'”을 '+chunks.length+'개 토큰으로 표현했다. 번호를 같은 사전으로 읽어 조각을 붙이면 문장부호와 빈칸까지 복원된다.'};
@@ -52,7 +52,7 @@ export const models = {
     tour:[[1,1],[1,2],[2,2],[4,3],[5,4]],
     draw([start,position]) {
       const i=start-1, j=position-1, tokens=sentenceTokens;
-      return {caption:'원문의 순서를 유지한 두 줄',svg:text(20,33,tokens.slice(i,i+5).join('  '),'big')+
+      return {world:{tokens,start,position},caption:'원문의 순서를 유지한 두 줄',svg:text(20,33,tokens.slice(i,i+5).join('  '),'big')+
         text(25,77,'입력 창','sub')+cards(tokens.slice(i,i+4),89,blue,j)+
         line(78+j*110,126,78+j*110,173)+text(25,166,'정답 창','sub')+
         cards(tokens.slice(i+1,i+5),179,mint,j)+text(25,249,'현재 자리의 다음 토큰   '+tokens[i+j+1],'big'),
@@ -77,7 +77,7 @@ export const models = {
         });
       });
       const exposed=words.length-pos;
-      return {caption:'세로축의 각 자리에서 가로축을 바라본다',svg:grid+text(25,252,'선택한 행   '+words[pos-1]+'   →   '+words.slice(0,open?4:pos).join(' · '),'big'),
+      return {world:{words,pos,open},caption:'세로축의 각 자리에서 가로축을 바라본다',svg:grid+text(25,252,'선택한 행   '+words[pos-1]+'   →   '+words.slice(0,open?4:pos).join(' · '),'big'),
         result:open&&exposed ? '“'+words[pos-1]+'” 자리가 뒤에 있는 '+exposed+'개 토큰까지 본다. 이대로 다음 토큰을 맞히게 하면 원문의 정답을 미리 볼 수 있다.' : '“'+words[pos-1]+'” 자리에는 앞에서부터 '+pos+'개 토큰이 보인다. '+(pos===4?'마지막 행은 뒤에 토큰이 없어 가림막을 열어도 같다.':'오른쪽의 미래 토큰을 보지 않고 다음 토큰을 추측한다.')};
     }
   },
@@ -96,7 +96,7 @@ export const models = {
       let x=24;const colors=[blue,mint,gold,'#71486c'];
       probs.forEach((p,i)=>{chart+=rect(x,211,p*500,23,colors[i],0);x+=p*500;});
       const marker=24+draw*5;
-      return {caption:'같은 점수 네 개로 확률 막대와 추첨 띠 만들기',svg:chart+text(24,200,'왼쪽부터 같은 순서로 이어 붙인 확률 띠','sub')+line(marker,204,marker,243)+text(24,261,'추첨 눈금 '+draw+'%    →    '+candidates[selected],'big'),
+      return {world:{probs,draw,selected,candidates},caption:'같은 점수 네 개로 확률 막대와 추첨 띠 만들기',svg:chart+text(24,200,'왼쪽부터 같은 순서로 이어 붙인 확률 띠','sub')+line(marker,204,marker,243)+text(24,261,'추첨 눈금 '+draw+'%    →    '+candidates[selected],'big'),
         result:'온도 '+temp+'에서 가장 높은 점수를 가진 free의 확률은 '+percent(probs[0])+'다. '+draw+'% 지점은 '+candidates[selected]+'의 구간에 들어간다. 같은 눈금에서 온도만 바꿔 선택이 달라지는지 보자.'};
     }
   },
@@ -109,7 +109,7 @@ export const models = {
       const train=alphabet.slice(set?4:0,set?8:4),newItems=alphabet.filter(v=>!train.includes(v));
       const test=[...train.slice(0,overlap),...newItems.slice(overlap)];
       const labels=test.map(v=>v+' '+(train.includes(v)?'✓':'×'));
-      return {caption:'훈련 카드 네 장과 시험 카드 네 장',svg:text(25,34,'훈련에서 본 문장','sub')+cards(train,47,blue)+
+      return {world:{train,test},caption:'훈련 카드 네 장과 시험 카드 네 장',svg:text(25,34,'훈련에서 본 문장','sub')+cards(train,47,blue)+
         text(25,124,'시험지에서의 채점','sub')+cards(labels,139,mint)+
         rect(25,207,420,16,dim)+rect(25,207,105*overlap,16,gold)+text(25,253,'맞힌 문장   '+overlap+' / 4','big'),
         result:'시험지에 훈련 문장이 '+overlap+'개 들어가 점수는 '+(overlap*25)+'%다. '+(overlap===4?'네 문장 모두 이미 보았다. 이 시험에서는 새 문장을 이어 쓸 능력을 관찰할 수 없다.':'처음 보는 '+(4-overlap)+'개 문장에서는 하나도 맞히지 못했다.')};
@@ -126,7 +126,7 @@ export const models = {
       let row='';
       words.forEach((s,i)=>row+=chip(x[i],58,widths[i],s,i<boundary?blue:mint));
       const divider=x[boundary]-3;
-      return {caption:'한 줄의 자료를 질문과 답으로 나누기',svg:text(20,32,'원본 조각','sub')+row+line(divider,47,divider,106)+
+      return {world:{words,boundary},caption:'한 줄의 자료를 질문과 답으로 나누기',svg:text(20,32,'원본 조각','sub')+row+line(divider,47,divider,106)+
         text(22,145,'질문','sub')+text(89,145,words.slice(0,boundary).join(' '),'big')+
         text(22,196,'기대 답','sub')+text(89,196,words.slice(boundary).join(' '),'big')+
         text(22,248,'예제 형식   질문  |  답','sub'),
@@ -143,7 +143,7 @@ export const models = {
       let chart=text(24,35,prompt,'big')+rect(24,61,513,49,blue)+text(38,93,'훈련 전     '+before)+
         rect(24,122,513,49,after?mint:dim)+text(38,154,'훈련 후     '+(after?trained:'기록 접힘'))+
         line(28,195,530,195)+text(24,235,'자료에서 확인할 수 있는 답   '+expected,'big');
-      return {caption:'가중치를 바꾸기 전과 후, 같은 질문 비교하기',svg:chart,
+      return {world:{prompt,before,trained,expected,after},caption:'가중치를 바꾸기 전과 후, 같은 질문 비교하기',svg:chart,
         result:!after?'훈련 전 답은 기준을 충족하지 못했다. 같은 질문의 훈련 후 기록을 펼쳐 보자.':question===2?'두 답 모두 자료에 없는 직업을 지어냈다. 학습 전후에 답이 달라졌어도 근거 없는 추측이라는 문제는 남았다.':question===1?'질문의 표현을 바꿔도 과일 두 이름이 나왔다. 여기서 확인한 범위는 이 표현 한 가지까지다.':'훈련 전에는 질문을 되풀이했지만, 훈련 후에는 자료에 있던 두 과일을 모두 답했다.'};
     }
   },
@@ -159,7 +159,7 @@ export const models = {
       const words=['무슨','과일?','저는','귤이요'];
       const width=110;
       words.forEach((_,i)=>{const count=all||i>=2;const x=25+i*width;chart+=text(x+50,119,count?'채점':'제외','sub','middle')+rect(x,131,101,70,dim)+rect(x,201-40*losses[i],101,40*losses[i],count?mint:'#43505b')+text(x+50,225,losses[i].toFixed(2),'','middle');});
-      return {caption:'같은 대화에서 어떤 자리의 오차를 평균에 넣을까?',svg:chart+text(25,259,'채점한 자리 '+included.length+'개     평균 손실 '+mean.toFixed(2),'big'),
+      return {world:{words,all,losses,mean},caption:'같은 대화에서 어떤 자리의 오차를 평균에 넣을까?',svg:chart+text(25,259,'채점한 자리 '+included.length+'개     평균 손실 '+mean.toFixed(2),'big'),
         result:'평균에 들어간 손실은 '+included.map(n=>n.toFixed(2)).join(', ')+'이다. '+(all?'질문 쪽의 쉬운 예측도 평균에 포함된다.':'질문의 두 자리를 빼고 답에 해당하는 두 자리의 예측만 평가했다.')};
     }
   },
@@ -178,7 +178,7 @@ export const models = {
         chart+=rect(24,y,510,47,i<k?mint:dim)+text(38,y+30,doc.title)+
           text(279,y+30,'일치 '+score+'개')+text(423,y+30,i<k?'문맥에 붙임':'보관');
       });
-      return {caption:'겹치는 단어를 세어 근거 카드 정렬하기',svg:chart+text(24,252,'질문과 함께 전달하는 카드   '+k+'장','big'),
+      return {world:{ranked,k},caption:'겹치는 단어를 세어 근거 카드 정렬하기',svg:chart+text(24,252,'질문과 함께 전달하는 카드   '+k+'장','big'),
         result:'첫 카드의 내용은 “'+ranked[0].doc.fact+'”이다. '+(q===3?'장소 이름이 빠져 독서실과 수영장이 동점이다. 어느 장소를 물었는지 확인해야 답할 수 있다.':k===1?'가장 많이 일치한 문서 한 장만 질문 옆에 놓였다.':'뒤에 붙인 카드에는 질문과 관련이 낮은 정보도 들어간다.')};
     }
   }
