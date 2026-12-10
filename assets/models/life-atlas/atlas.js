@@ -13,7 +13,7 @@ const stages=birth?[
  ['근육 세포','SKELETAL MUSCLE FIBER','근육 섬유 한 개','세포 한 개가 어떻게 짧아질까?','근육 섬유는 기다란 세포 하나입니다. 안쪽 근원섬유를 따라 수축 단위가 반복됩니다. 수축하면 단위 안에서 필라멘트가 서로 미끄러져 줄무늬 사이가 좁아집니다. 금빛 구조는 미토콘드리아입니다.'],
  ['미토콘드리아','MITOCHONDRION','미토콘드리아의 속막','안쪽 막은 왜 여러 번 접혀 있을까?','잘라 낸 창으로 보이는 주름은 속막이 접힌 크리스타입니다. 접히면 같은 부피 안에 더 넓은 막을 담을 수 있습니다. 이 막에서 ATP 합성효소가 ATP를 만듭니다.']
 ];
-let stage=0,cut=65,stock=4,timer=null,raf=0,inPulse=false,view;
+let stage=0,cut=65,stock=4,raf=0,inPulse=false,view;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 document.body.classList.toggle('muscle',!birth);
 $('book').href=document.body.dataset.returnHref;
@@ -31,47 +31,71 @@ function fallback(){const canvas=document.createElement('canvas');$('diagram').r
 try{view=createView($('model'),birth)}catch{fallback()}
 $('model').addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()});
 const tour = birth ? [
- [0,'투명대의 테두리를 눈에 담아 두세요. 지금 이 공간을 세포 하나가 차지합니다.'],
+ [0,'옅은 청록색 투명대 안에서 수정란 가운데가 잘록해집니다. 하나의 세포가 둘로 갈라지는 첫 분열을 빠르게 돌려 봅니다.'],
  [1,'바깥 테두리는 그대로인데 가운데 경계가 생겼습니다. 이제 같은 공간에 세포가 둘입니다.'],
  [2,'뒤편까지 네 세포가 들어 있습니다. 세포 수가 늘면서 세포 하나의 몫은 작아집니다.'],
  [3,'안쪽 경계가 더 늘었습니다. 여덟 세포를 둘러싼 바깥 크기를 첫 장면과 비교해 보세요.'],
  [4,'더 분열해 상실배를 거친 뒤의 배반포입니다. 먼저 바깥을 감싸는 세포층을 봅니다.', 'closed'],
  [4,'앞쪽을 열었습니다. 안에는 빈 공간처럼 보이는 액체 찬 방과 한쪽 벽의 금빛 속세포덩이가 있습니다.', 'open']
 ] : [
- [0,'뒤꿈치를 들 때 장딴지근이 짧아지고 힘줄을 당깁니다. 다음 장면은 이 근육 안쪽입니다.'],
+ [0,'살구색 섬유 줄을 따라 아래쪽 힘줄을 보세요. 두 근육 덩이가 짧고 굵어지면 힘줄이 올라가고, 이완하면 내려옵니다.'],
  [1,'잘린 면에 보이는 작은 원 하나가 근육 섬유 하나입니다. 지금은 그 여러 개가 든 다발을 봅니다.'],
  [2,'섬유 한 가닥은 기다란 세포입니다. 줄무늬 간격이 좁아지는 모습을 보세요. 수축에 ATP가 쓰입니다.', 'contract'],
  [3,'같은 세포 안의 미토콘드리아입니다. 속막의 주름을 따라 ATP를 만드는 장치가 자리합니다.'],
- [3,'ATP를 다시 합성해 모형의 눈금이 한 칸 찹니다. 실제 근육에서는 사용과 재합성이 동시에 이어집니다.', 'fill']
+ [3,'금빛 ADP와 청록색 무기 인산이 속막의 한 지점에서 만나 ATP가 만들어지는 과정을 단순화했습니다. 한 단위가 만들어지면 눈금이 찹니다.', 'fill']
 ];
-let shot=0, guiding=false, manual=false;
+let shot=0, guiding=false, manual=false, finished=false;
+const duration=6500;
+let elapsed=0, previousTime=null, motionFrame=null, previousPaint=-Infinity, supplied=false;
 function present(index) {
- shot=index;
+ shot=index;elapsed=0;previousPaint=-Infinity;supplied=false;finished=false;
  const [specimen,caption,action]=tour[shot];
  if(action==='closed')cut=0;
- if(action==='open')cut=78;
+ if(action==='open')cut=0;
  guiding=true;
  try {
   show(specimen);
   if(action==='contract')$('use').click();
-  if(action==='fill')$('fill').click();
+
   $('scene-caption').textContent=(shot+1)+' / '+tour.length+' · '+caption;
  } finally {guiding=false}
 }
 let wantsPlayback=!reduced.matches, visible=false;
 function syncPlayback(){
  const running=wantsPlayback&&visible&&!document.hidden;
- if(running&&!timer)timer=setInterval(()=>{present(shot+1);if(shot===tour.length-1)stop()},6500);
- if(!running&&timer){clearInterval(timer);timer=null}
+ if(running&&motionFrame===null){previousTime=null;motionFrame=requestAnimationFrame(tick)}
+ if(!running&&motionFrame!==null){cancelAnimationFrame(motionFrame);motionFrame=null;previousTime=null}
  for(const b of [$('play'),$('viewPlay')]){
-  b.textContent=running?'Ⅱ 관찰 멈춤':manual||shot===tour.length-1?'↻ 처음부터 관찰':'▶ 연속 관찰';
-  b.setAttribute('aria-pressed',String(running));
+   b.textContent=running?'Ⅱ 관찰 멈춤':manual||finished?'↻ 처음부터 관찰':'▶ 연속 관찰';
+   b.setAttribute('aria-pressed',String(running));
  }
+}
+function tick(now){
+ if(!wantsPlayback||!visible||document.hidden){motionFrame=null;return}
+ if(previousTime!==null)elapsed+=Math.min(250,now-previousTime);
+ previousTime=now;
+ const phase=Math.min(1,elapsed/duration),action=tour[shot][2];
+ if(now-previousPaint>=(view.software?115:30)||phase===1){
+   previousPaint=now;
+   view.animate(phase,action);
+   if(action==='open'){
+     cut=Math.round(78*phase*phase*(3-2*phase));$('cut').value=cut;
+     $('cutValue').textContent=cut+'%';$('quickControl').querySelector('input').value=cut;
+   }
+   if(action==='fill'&&phase>=.58&&!supplied){
+     supplied=true;guiding=true;try{$('fill').click()}finally{guiding=false}
+   }
+ }
+ if(phase===1){
+   if(shot===tour.length-1){finished=true;stop();return}
+   present(shot+1);
+ }
+ motionFrame=requestAnimationFrame(tick);
 }
 function stop(){if(guiding)return;wantsPlayback=false;syncPlayback()}
 function togglePlayback(){
- if(timer)return stop();
- if(manual||shot===tour.length-1){manual=false;if(!birth)stock=4;present(0)}
+ if(wantsPlayback&&visible&&!document.hidden)return stop();
+ if(manual||finished){manual=false;if(!birth)stock=4;present(0)}
  wantsPlayback=true;
  if(!visible)$('viewer').scrollIntoView({block:'center',behavior:'instant'});
  syncPlayback();
@@ -91,8 +115,9 @@ function quickControls(i){
 function show(i,reset=true){cancelAnimationFrame(raf);inPulse=false;stage=i;if(!guiding)shot=tour.findIndex(frame=>frame[0]===i);const [name,latin,specimen,q,obs]=stages[i];$('latin').textContent=latin;$('specimen').textContent=specimen;$('question').textContent=q;$('observation').textContent=obs;$('scene-caption').textContent=obs;$('legend').textContent=birth?(i===4?'청록 · 바깥 세포층　금빛 · 속세포덩이':'청록 테두리 · 투명대　살구색 · 세포'):(['분홍 · 근육　밝은 부분 · 힘줄','원기둥 하나 · 근육 섬유','가는 줄 · 근원섬유　금빛 · 미토콘드리아','바깥 윤곽 · 겉막　안쪽 주름 · 크리스타'][i]);
  [...$('steps').children].forEach((b,j)=>b.setAttribute('aria-current',String(j===i)));$('back').disabled=i===0;$('next').disabled=i===stages.length-1;$('control').replaceChildren();
  quickControls(i);syncPlayback();view.set(stage,cut);view.contract(0);if(reset)view.reset();
+ if(guiding&&i>0&&!reduced.matches)$('viewport').animate([{opacity:.67},{opacity:1}],{duration:380,easing:'ease-out'});
  if(birth&&i===4){$('control').innerHTML='<label for="cut">앞쪽 세포층 열기 <output id="cutValue"></output></label><input id="cut" type="range" min="0" max="100"><small>0%는 닫힌 표면, 100%는 깊게 연 단면입니다.</small>';$('cut').value=cut;$('cutValue').textContent=cut+'%';$('cut').oninput=e=>{stop();cut=Number(e.target.value);$('cutValue').textContent=cut+'%';view.set(stage,cut)}}
- if(!birth){$('control').innerHTML='<strong>사용 가능한 ATP · 모형 단위</strong><meter id="meter" min="0" max="6"></meter><div><button id="use">근육 수축</button><button id="fill">ATP 재합성</button></div><small id="stock" role="status"></small>';function update(note){$('quickStock').textContent='ATP '+stock+' / 6';$('quickControl').children[0].disabled=!stock||inPulse;$('quickControl').children[1].disabled=stock===6;$('meter').value=stock;$('stock').textContent=stock+' / 6 · '+note;$('use').disabled=!stock||inPulse;$('fill').disabled=stock===6}update('한 번 누르면 한 단위씩 변합니다.');$('use').onclick=()=>{stop();stock--;inPulse=true;update('근육 세포에서 ATP를 사용했습니다.');const start=performance.now();function frame(t){let p=Math.min(1,(t-start)/1000);view.contract(stage===3?0:reduced.matches?(p<1?.7:0):Math.sin(Math.PI*p));if(p<1)raf=requestAnimationFrame(frame);else{inPulse=false;update('수축과 이완에 ATP가 쓰였습니다.')}}raf=requestAnimationFrame(frame)};$('fill').onclick=()=>{stop();stock++;update('ADP와 무기 인산으로 ATP를 다시 만들었습니다.')}}
+ if(!birth){$('control').innerHTML='<strong>사용 가능한 ATP · 모형 단위</strong><meter id="meter" min="0" max="6"></meter><div><button id="use">근육 수축</button><button id="fill">ATP 재합성</button></div><small id="stock" role="status"></small>';function update(note){$('quickStock').textContent='ATP '+stock+' / 6';$('quickControl').children[0].disabled=!stock||inPulse;$('quickControl').children[1].disabled=stock===6;$('meter').value=stock;$('stock').textContent=stock+' / 6 · '+note;$('use').disabled=!stock||inPulse;$('fill').disabled=stock===6}update('한 번 누르면 한 단위씩 변합니다.');$('use').onclick=()=>{stop();stock--;if(guiding){update('근육 세포에서 ATP 한 단위를 사용했습니다.');return}inPulse=true;update('근육 세포에서 ATP를 사용했습니다.');const start=performance.now();function frame(t){let p=Math.min(1,(t-start)/1000);view.contract(stage===3?0:reduced.matches?(p<1?.7:0):Math.sin(Math.PI*p));if(p<1)raf=requestAnimationFrame(frame);else{inPulse=false;update('수축과 이완에 ATP가 쓰였습니다.')}}raf=requestAnimationFrame(frame)};$('fill').onclick=()=>{stop();stock++;update('ADP와 무기 인산으로 ATP를 다시 만들었습니다.')}}
 }
 $('quick').onchange=e=>{stop();show(Number(e.target.value))};
 stages.forEach(([name],i)=>{$('quick').add(new Option(name,i));const b=document.createElement('button');b.textContent=name;b.onclick=()=>{stop();show(i)};$('steps').append(b)});

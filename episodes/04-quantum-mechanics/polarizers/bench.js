@@ -69,6 +69,13 @@ function render() {
   for (let i=0; i<readings.length; i++) {
     const left=edges[i], right=edges[i+1], strength=readings[i];
     if (strength > 0) drawing += `<path d="M${left} 115H${right}" fill="none" stroke="#9af3ca" stroke-width="22" opacity="${.12*Math.sqrt(strength)}"/><path d="M${left} 115H${right}" stroke="#baffdc" stroke-width="4" opacity="${Math.sqrt(strength)}" stroke-dasharray="15 15" class="flow"/>`;
+    if (strength > 0) {
+      // The envelope represents regional light intensity, not a photon trajectory.
+      const span=right-left, height=12*Math.sqrt(strength);
+      drawing += `<svg x="${left}" y="89" width="${span}" height="52" overflow="hidden"><g stroke="#aaffdb" fill="#71eebe" class="beam-fronts">`;
+      for(let x=-68;x<span+68;x+=68) drawing += `<g transform="translate(${x} 26)"><ellipse rx="7" ry="${height}" fill-opacity=".27" stroke-opacity=".8"/><ellipse rx="3" ry="${height*.68}" stroke="none" fill-opacity=".8"/></g>`;
+      drawing += '</g></svg>';
+    }
     if (i<filters.length) drawing += plate(right,filters[i]);
   }
   drawing += `<g transform="translate(844 115)"><path d="M-4 38V89H4V38" fill="#869797"/><path d="M-24 -43L17 -51V40L-24 49Z" fill="#293d45" stroke="#8aa3ab" stroke-width="4"/><ellipse rx="14" ry="26" fill="url(#spot)" opacity="${Math.sqrt(final)}"/><text y="-72" text-anchor="middle">검출기</text></g>`;

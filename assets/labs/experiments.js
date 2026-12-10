@@ -51,17 +51,32 @@
       let shot=0,playing=false,timer;
       const reduced=matchMedia('(prefers-reduced-motion: reduce)');
       function setShot(i){
-        shot=i;controls[0].value=90;controls[1].value=angles[i];draw();
+        shot=i;elapsed=0;controls[0].value=90;controls[1].value=angles[i];draw();
         caption.textContent=(i+1)+' / 3 · '+notes[i];
       }
+      let elapsed=0,previous=0;
+      function tick(time){
+        if(!playing||!room.open||document.hidden)return;
+        if(previous)elapsed+=Math.min(time-previous,100);
+        previous=time;
+        const fraction=Math.min(1,elapsed/4600);
+        const amount=fraction*fraction*(3-2*fraction);
+        const next=angles[Math.min(2,shot+1)];
+        const degrees=Math.round((angles[shot]+(next-angles[shot])*amount)/5)*5;
+        if(Number(controls[1].value)!==degrees){
+          controls[1].value=degrees;draw();
+          caption.textContent=(shot+1)+' / 3 · 준비한 스핀을 고정하고 측정축을 '+next+'° 쪽으로 돌립니다. 현재 각도 '+degrees+'°. 두 출구의 확률을 비교하세요.';
+        }
+        if(elapsed>=5400){
+          elapsed=0;setShot(shot+1);
+          if(shot===2){playing=false;schedule();return}
+        }
+        timer=requestAnimationFrame(tick);
+      }
       function schedule(){
-        clearTimeout(timer);
+        cancelAnimationFrame(timer);previous=0;
         play.textContent=playing?'해설 멈추기':shot===2?'처음부터 보기':'해설 재생';
-        if(playing&&room.open&&!document.hidden)timer=setTimeout(()=>{
-          setShot(shot+1);
-          if(shot===2)playing=false;
-          schedule();
-        },6000);
+        if(playing&&room.open&&!document.hidden)timer=requestAnimationFrame(tick);
       }
       play.onclick=()=>{if(!playing&&(shot===2||!caption.textContent))setShot(0);playing=!playing;schedule()};
       for(const event of ['input','pointerdown','keydown'])lab.addEventListener(event,()=>{
@@ -76,6 +91,7 @@
         requested=!document.fullscreenElement&&!!document.documentElement.requestFullscreen;
         if(requested)document.documentElement.requestFullscreen().catch(()=>{requested=false});
       };
+      if(new URLSearchParams(location.search).get('model')==='spin')immersive.click();
       exit.onclick=()=>room.close();
       document.addEventListener('fullscreenchange',()=>{if(requested&&room.open&&!document.fullscreenElement)room.close()});
       room.addEventListener('close',()=>{

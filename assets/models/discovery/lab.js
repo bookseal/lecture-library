@@ -18,20 +18,22 @@ function note(message){$('readout').textContent=message}
 const grid='<defs><pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" stroke="#27414a" fill="none"/></pattern></defs><rect width="760" height="390" fill="url(#grid)" opacity=".55"/>';
 // Pause elapsed time while the page is hidden. Reduced motion shows the end state.
 function playback(draw,duration){
- let elapsed=duration,last=null,frame=0,paused=false;
+ let elapsed=duration,last=null,frame=0,paused=false,visible=false,explicitMotion=false;
  const preference=matchMedia('(prefers-reduced-motion: reduce)');
  function stop(){cancelAnimationFrame(frame);last=null}
  function finish(){stop();elapsed=duration;draw(1)}
  function tick(now){
-  if(document.hidden||paused)return;
+  if(document.hidden||paused||!visible)return;
   if(last!==null)elapsed=Math.min(duration,elapsed+now-last);
   last=now;draw(elapsed/duration);
   if(elapsed<duration)frame=requestAnimationFrame(tick);
  }
- function start(){stop();paused=false;if(preference.matches){finish();return}elapsed=0;draw(0);if(!document.hidden)frame=requestAnimationFrame(tick)}
- document.addEventListener('visibilitychange',()=>{stop();if(!document.hidden&&!paused&&elapsed<duration)frame=requestAnimationFrame(tick)});
+ function start(){stop();paused=false;if(preference.matches&&!explicitMotion){finish();return}elapsed=0;draw(0);sync()}
+ function sync(){stop();if(visible&&!document.hidden&&!paused&&elapsed<duration)frame=requestAnimationFrame(tick)}
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe($('scene'));
+ document.addEventListener('visibilitychange',sync);
  preference.addEventListener('change',()=>{if(preference.matches)finish()});
- return {start,finish,pause(){paused=true;stop()},resume(){if(paused&&elapsed<duration&&!document.hidden){paused=false;frame=requestAnimationFrame(tick)}}};
+ return {start,finish,allowMotion(value){explicitMotion=value},pause(){paused=true;stop()},resume(){if(paused){paused=false;sync()}}};
 }
 // A guide step changes the same model and controls used in manual exploration.
 function guide(steps,animation){
@@ -41,14 +43,14 @@ function guide(steps,animation){
  panel.innerHTML='<div class="guide-caption"><strong id="guideStep"></strong><span id="guideCaption" aria-live="polite"></span></div><div class="buttons"><button id="guidePlay"></button><button id="guideNext">다음 단계</button><button id="guideReset">처음부터</button></div>';
  document.querySelector('.caption').after(panel);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let index=0,playing=!reduced.matches,manual=false,timer,remaining=0,started=0;
+ let index=0,playing=!reduced.matches,manual=false,timer,remaining=0,started=0,visible=false;
  function stopClock(){
   clearTimeout(timer);
   if(started)remaining=Math.max(0,remaining-(performance.now()-started));
   started=0;
  }
  function schedule(){
-  if(playing&&!document.hidden){
+  if(playing&&visible&&!document.hidden){
    animation?.resume();
    started=performance.now();
    timer=setTimeout(()=>{started=0;remaining=0;if(index+1<steps.length)enter(index+1);else{playing=false;refresh()}},remaining);
@@ -71,10 +73,11 @@ function guide(steps,animation){
  click('guidePlay',()=>{
   if(playing){pause();return}
   playing=true;
+  if(reduced.matches){animation?.allowMotion(true);enter(manual||(!remaining&&index===steps.length-1)?0:index);return}
   if(manual||(!remaining&&index===steps.length-1)){enter(0);return}
   refresh();schedule();
  });
- click('guideReset',()=>{playing=!reduced.matches;enter(0)});
+ click('guideReset',()=>{playing=!reduced.matches;animation?.allowMotion(false);enter(0)});
  click('guideNext',()=>{playing=false;enter(index+1)});
  function takeControl(event){
   if(!event.target.closest('button,select,input'))return;
@@ -88,8 +91,10 @@ function guide(steps,animation){
  for(const el of [$('controls'),$('history')]){
   for(const event of ['click','input','change'])el.addEventListener(event,takeControl,true);
  }
- document.addEventListener('visibilitychange',()=>{stopClock();if(!document.hidden)schedule()});
- reduced.addEventListener('change',()=>{if(reduced.matches)pause()});
+ function visibility(){stopClock();schedule()}
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;visibility()}).observe($('scene'));
+ document.addEventListener('visibilitychange',visibility);
+ reduced.addEventListener('change',()=>{if(reduced.matches){animation?.allowMotion(false);pause()}});
  enter(0);
 }
 function brain(){
@@ -115,7 +120,21 @@ function brain(){
  }
  let body=grid+line(380,48,380,222,'#789294',1,'stroke-dasharray="3 7"')+text(180,50,'왼쪽 시야',16,teal)+text(580,50,'오른쪽 시야',16,gold);
  body+=line(370,153,390,153,'white',3)+line(380,143,380,163,'white',3);
- if(stage==='flash'||stage==='preview')body+=icon(+swapped,180)+icon(+!swapped,580);
+ if(stage==='flash')body+=icon(+swapped,180)+icon(+!swapped,580);
+ if(stage==='preview'){
+  body=grid+text(180,38,'왼쪽 시야',16,teal)+text(580,38,'오른쪽 시야',16,gold)
+    +icon(+swapped,180,85,.6)+icon(+!swapped,580,85,.6)
+    +line(372,82,388,82,'white',3)+line(380,74,380,90,'white',3);
+  for(const left of [true,false]){
+   const x=left?180:580, end=left?416:344, color=left?teal:gold;
+   const t=Math.min(1,progress*1.25), k=t*t*(3-2*t);
+   const traceX=x+(end-x)*k, traceY=119+51*t;
+   body+=path(`M${x} 119 C${x} 136 ${end} 153 ${end} 170`,'none','#415966',3);
+   body+=circle(traceX,traceY,13,color)+circle(traceX,traceY,5,'#13282e');
+  }
+  body+=hemisphere(false,progress>.74,gold)+hemisphere(true,progress>.74,teal)
+    +text(245,228,'왼쪽 반구',17,gold)+text(519,228,'오른쪽 반구',17,teal);
+ }
  if(stage==='observed'){
  const left=mode===0,cue=left?+swapped:+!swapped,x=left?180:580,end=left?420:340,col=left?teal:gold,replyX=mode===2?585:x;
  body=grid+text(180,38,'왼쪽 시야',16,teal)+text(580,38,'오른쪽 시야',16,gold)+icon(+swapped,180,85,.56)+icon(+!swapped,580,85,.56);
@@ -124,10 +143,10 @@ function brain(){
  body+=route(`M${end} 265 C${end} 292 ${replyX} 270 ${replyX} 309`,1,col)+circle(replyX,308,4,col);
  body+=`<g transform="translate(${replyX},332) scale(.75)">`+responseIcon(cue,mode===2)+'</g>'+text(replyX,380,mode===2?'말로 답하기':modes[mode]+' · '+['삽','닭'][cue],16,col);
 
- }else body+=text(380,304,stage==='fix'?'십자에 시선을 고정하세요':stage==='ready'?'응답 방식을 선택하세요':stage==='preview'?'두 시야에 들어온 단서를 비교하세요':stage==='flash'?'':'자극을 제시하면 실험이 시작됩니다',20);
+ }else body+=text(380,304,stage==='fix'?'십자에 시선을 고정하세요':stage==='ready'?'응답 방식을 선택하세요':stage==='preview'?'두 단서는 각각 반대쪽 반구로 전달됩니다':stage==='flash'?'':'자극을 제시하면 실험이 시작됩니다',20);
  scene(body,stage==='flash'||stage==='preview'?cueNames[+swapped]+' / '+cueNames[+!swapped]:$('readout').textContent);
  }
- const animation=playback(draw,1300);
+ const animation=playback(draw,4200);
  let deadline=0,remaining=0;
  function nextExposure(){
   if(stage==='fix'){stage='flash';draw();scheduleExposure(150)}
@@ -149,8 +168,8 @@ function brain(){
  $('controls').innerHTML='<div class="group"><label for="order">두 그림의 위치</label><select id="order"><option>왼쪽 풍경 · 오른쪽 닭발</option><option>왼쪽 닭발 · 오른쪽 풍경</option></select></div><button class="primary" id="run">자극 제시 / 다시 보기</button>'+group('그림이 사라진 뒤',modes.map((m,i)=>button('m'+i,m)).join(''));
  $('order').onchange=()=>{clearTimeout(timer);swapped=!!$('order').selectedIndex;stage='idle';note('새 배치로 자극을 제시하세요.');update()};click('run',run);modes.forEach((_,i)=>click('m'+i,()=>observe(i)));note('가운데를 주시할 준비가 되면 자극을 제시하세요.');update()
  guide([
-  ['두 시야의 단서','가운데 십자를 기준으로 왼쪽에는 눈 덮인 풍경, 오른쪽에는 닭발이 있습니다. 두 그림을 잠시 펼쳐 두었습니다.',()=>{
-   clearTimeout(timer);animation.finish();entries=[];swapped=false;$('order').selectedIndex=0;stage='preview';note('시연용 정지 화면 · 직접 실험에서는 두 그림이 150ms 동안 나타납니다.');update()
+  ['두 시야의 단서','가운데 십자를 기준으로 왼쪽에는 눈 덮인 풍경, 오른쪽에는 닭발이 있습니다. 두 빛점이 반대편 반구로 건너가는 경로를 따라가세요.',()=>{
+   clearTimeout(timer);animation.finish();entries=[];swapped=false;$('order').selectedIndex=0;stage='preview';note('정보 전달 경로를 느리게 펼친 모형입니다. 직접 실험에서는 두 그림을 150ms 동안 제시합니다.');update();animation.start()
   }],
   ['왼손의 선택','왼쪽 풍경에서 오른쪽 반구로 선을 따라가 보세요. 왼손은 눈을 치울 삽을 고릅니다.',()=>observe(0)],
   ['오른손의 선택','그림의 위치는 그대로입니다. 오른쪽 닭발을 본 왼쪽 반구가 오른손으로 닭을 고르는 경로를 보세요.',()=>observe(1)],
@@ -184,7 +203,10 @@ function earth(){
  const baseLine=points(0);s+=path('M'+baseLine.join(' L')+'L760 390H0Z','#65574c');
  for(let i=0;i<n;i++){let lower=points(i),upper=points(i+1);s+=path('M'+upper.join(' L')+' L'+lower.reverse().join(' L')+'Z',cut&&selected===i?'#ffe7a3':colors[(layers[i].amount-1)],'#695847',.8);if(layers[i].mat)s+=path('M'+upper.join(' L'),'none','#587c58',1.5)}
  const top=points(n);if(mat)s+=path('M'+top.join(' L'),'none','#8fb96f',5);
- if(!cut){for(let i=0;i<45*a;i++){let x=(i*119+29)%755,y=58+(i*67)%Math.max(12,Math.floor(surface(x,n)-65));s+=circle(x,y,1+i%3,'#f1d2a4aa')}s+=text(28,58,'수면',15,'#10383c','start')+text(740,372,mat?'표면 · 살아 있는 매트':'표면 · 노출된 퇴적물',16,'#fff','end')}
+ if(!cut){for(let i=0;i<45*a;i++){const baseline=(i*119+29)%755;
+ const x=baseline+(n?0:13*Math.sin(progress*5+i)),floor=surface(x,n)-5,depth=floor-52;
+ const initial=(i*67)%depth,fall=n?initial:Math.min(depth,initial+depth*progress*.93);
+ s+=circle(x,52+fall,1.5+i%3,'#f1d2a4bb')}s+=text(28,58,'수면',15,'#10383c','start')+text(740,372,mat?'표면 · 살아 있는 매트':'표면 · 노출된 퇴적물',16,'#fff','end')}
  else {s+=text(26,58,'퇴적 단면',18,'#10383c','start');if(selected>=0){let y=(surface(420,selected)+surface(420,selected+1))/2;s+=circle(420,y,5,'white')+path(`M420 ${y}l45 -42h110`,'none','white',2)+text(524,y-50,`${selected+1}주기 층`,16)}}
  if(progress<1&&n){
   const recent=layers[n-1],old=points(n-1);
@@ -200,7 +222,7 @@ function earth(){
  s+=path(`M300 ${focusY}L475 142h20`,'none','#e3edcf',1.4)+`<circle cx="300" cy="${focusY}" r="8" fill="none" stroke="#e3edcf" stroke-width="2"/>`+detailInset(cut&&recent?recent.mat:mat,cut&&recent?selected+1:0);
  scene(s,desc);if(progress===1)note(desc);
  }
- const animation=playback(paint,1500);
+ const animation=playback(paint,4400);
  function render(animate=false){const n=layers.length,a=+$('load').value;if(animate===true){note('입자가 가라앉아 표면에 쌓입니다.');animation.start()}else animation.finish();$('replay').disabled=!n;$('loadOut').textContent=a+'단위';$('mat').setAttribute('aria-pressed',mat);$('mat').textContent=mat?'매트 있음':'매트 없음';$('cut').setAttribute('aria-pressed',cut);$('cut').textContent=cut?'수조로 돌아가기':'단면 열기';$('deposit').disabled=n>=10;
  $('history').innerHTML=n?layers.map((l,i)=>button('layer'+i,`${i+1}주기 · ${l.amount}단위 · ${l.mat?'매트':'맨바닥'}`,cut&&i===selected)).join(''):'<span class="empty">첫 주기를 쌓으면 층을 골라 단면에서 확인할 수 있습니다.</span>';layers.forEach((_,i)=>click('layer'+i,()=>{selected=i;cut=true;render();$('layer'+i).focus()}))
  }
@@ -210,7 +232,7 @@ function earth(){
  $('load').oninput=render;click('mat',()=>{mat=!mat;render()});click('cut',()=>{cut=!cut;render()});click('deposit',deposit);click('replay',()=>{selected=layers.length-1;render(true)});
  click('reset',reset);render();
  guide([
-  ['표면 살피기','초록색 미생물 매트가 바닥을 덮고 있습니다. 오른쪽 확대 그림에서 입자가 걸리는 표면을 보세요.',reset],
+  ['표면 살피기','초록색 미생물 매트가 바닥을 덮고 있습니다. 물속의 모래 알갱이가 조류에 조금 밀리다 초록 표면에 내려앉습니다.',()=>{reset();animation.start()}],
   ['매트 위에 쌓기','퇴적물 2단위가 내려옵니다. 입자가 매트에 걸리고, 가운데 왼쪽 둔덕 위로 첫 층이 자랍니다.',deposit],
   ['맨바닥에 쌓기','매트를 걷어낸 뒤 같은 2단위를 보냅니다. 이번에는 입자가 맨바닥에 내려앉아 더 얇은 층을 남깁니다.',()=>{mat=false;deposit()}],
   ['두 층 비교하기','단면에서 밝게 표시한 아래층은 매트가 있던 첫 주기입니다. 같은 양을 보낸 둘째 주기의 얇은 층이 그 위에 보입니다.',()=>{cut=true;selected=0;render()}]
@@ -224,7 +246,18 @@ function attention(){
  function paint(progress){const share=+$('share').value/100, weights=[share*.6,share*.4,1-share],parts=values[c].map((v,i)=>v.map(k=>k*weights[i]));let sum=[0,0],s=grid,colors=[teal,gold,'#cca9ef'];
  for(let i=0;i<=4;i++){const [x,y]=xy([i,i]);s+=line(x,81,x,325,'#344b56',1)+line(88,y,400,y,'#344b56',1)+text(x,346,i,13)+text(67,y+4,i,13)}
  s+=text(400,374,'금융 단서 →',15)+text(82,50,'열매 단서 ↑',15);
- for(let i=0;i<3;i++){const start=xy(sum);sum=sum.map((v,j)=>v+parts[i][j]);const end=xy(sum),fraction=Math.min(1,Math.max(0,progress*3-i));if(fraction>0){const head=end.map((v,j)=>start[j]+(v-start[j])*fraction);s+=line(...start,...head,colors[i],i===token?8:4)+circle(...head,4,colors[i])}}
+ const contributing=weights.filter(weight=>weight>0).length;
+ let ordinal=0;
+ for(let i=0;i<3;i++){
+  if(!weights[i])continue;
+  const start=xy(sum);sum=sum.map((v,j)=>v+parts[i][j]);
+  const end=xy(sum),fraction=Math.max(0,Math.min(1,progress*contributing-ordinal++));
+  if(fraction>0){
+   const head=end.map((v,j)=>start[j]+(v-start[j])*fraction);
+   const angle=Math.atan2(end[1]-start[1],end[0]-start[0])*180/Math.PI;
+   s+=line(...start,...head,colors[i],i===token?8:5)+`<g transform="translate(${head.join(' ')}) rotate(${angle})"><path d="M3 0l-15-8 3 8-3 8z" fill="${colors[i]}"/></g>`;
+  }
+ }
  const end=xy(sum);s+=`<circle cx="${end[0]}" cy="${end[1]}" r="10" opacity="${progress===1?1:0}" fill="none" stroke="white" stroke-width="2"/>`+text(480,75,'각 조각의 몫 × Value',18,'#e7f1ee','start');
  parts.forEach((p,i)=>{s+=text(480,125+i*62,cases[c][i]+'  '+Math.round(weights[i]*100)+'%',18,colors[i],'start')+text(480,147+i*62,'('+p.map(n=>n.toFixed(2)).join(', ')+')',14,'#b7c5c7','start')});s+=text(480,340,'합  ('+sum.map(v=>v.toFixed(2)).join(', ')+')',22,'white','start');
  const detail=`${cases[c][token]}의 Value (${values[c][token].join(', ')}) × ${Math.round(weights[token]*100)}% = (${parts[token].map(v=>v.toFixed(2)).join(', ')}). 세 기여분의 합이 흰 원의 좌표입니다.`;
@@ -232,7 +265,7 @@ function attention(){
  if(progress===1){ $('history').innerHTML=['창구','껍질','근처'].map((v,i)=>`<div class="entry"><small>후보 · ${v}</small><strong>${(exps[i]/z*100).toFixed(1)}%</strong></div>`).join('')+'<p>창구 점수는 금융 좌표, 껍질 점수는 열매 좌표, 근처 점수는 두 좌표의 평균에서 0.6을 뺀 값입니다. 소프트맥스로 세 점수를 확률로 바꿉니다.</p>';}
  scene(s,detail);if(progress===1)note(detail);
  }
- const animation=playback(paint,1600);
+ const animation=playback(paint,4000);
  function draw(animate=false){const share=+$('share').value/100;if(animate===true){note('세 조각의 기여분을 첫 조각부터 차례로 더합니다.');$('history').textContent='세 조각을 모두 더하면 후보 확률이 표시됩니다.';animation.start()}else animation.finish();$('shareOut').textContent=Math.round(share*100)+'%';$('tokens').innerHTML=cases[c].map((t,i)=>button('t'+i,t,token===i)).join('');cases[c].forEach((_,i)=>click('t'+i,()=>{token=i;draw();$('t'+i).focus()}));
 
  }

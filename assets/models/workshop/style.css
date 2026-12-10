@@ -3,3 +3,39 @@
 .toolbar{grid-column:1/-1;display:flex;justify-content:flex-end}.motion{flex-wrap:wrap}#caption{margin:.7rem 0;color:#ffe0ac;font-weight:650}.grid:fullscreen,.grid.immersive{width:100%;height:100%;max-height:100dvh;background:#10161a;overflow:auto;align-content:start;padding:16px clamp(12px,3vw,42px);grid-template-columns:minmax(200px,1fr) minmax(0,2.5fr)}.grid.immersive{position:fixed;inset:0;z-index:100}.grid:is(:fullscreen,.immersive) svg{height:clamp(220px,49dvh,680px)}
 @media(max-width:650px){.grid section{grid-row:2}.grid:fullscreen,.grid.immersive{grid-template-columns:1fr}}
 .grid:is(:fullscreen,.immersive) .toolbar{position:sticky;top:0;z-index:1;pointer-events:none}.grid:is(:fullscreen,.immersive) .toolbar button{pointer-events:auto}
+
+/* Actor loops hold the action between the guide's changes of condition. */
+#scene [class^="act-"]{transform-box:fill-box;transform-origin:left center;animation-duration:3.4s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-play-state:paused}
+#scene[data-actors="playing"] [class^="act-"]{animation-play-state:running}
+#scene .act-sow,#scene .act-hold{animation-name:arm-lower}
+#scene .act-pour{animation-name:tip-can}
+#scene .act-seed{animation-name:seed-into-soil}
+#scene .act-water{animation-name:water-to-soil}
+#scene .act-rain{animation-name:rainfall;animation-duration:1s}
+#scene .act-look,#scene .act-speak{transform-origin:center bottom;animation-name:nod}
+#scene .act-offer,#scene .act-indicate{animation-name:offer-page}
+#scene .act-listen{transform-origin:center bottom;animation-name:listen}
+#scene .act-depart{animation-name:check-agenda;animation-duration:4.3s}
+#scene .act-turn-left,#scene .act-turn-right{animation-name:turn-tool;animation-duration:1.8s}
+#scene .act-turn-left{transform-origin:right center}
+#scene .act-screw{transform-origin:center;animation-name:turn-screw;animation-duration:1.8s}
+#scene .act-sketch,#scene .act-browse{transform-origin:0 0;animation-name:pencil-strokes;animation-duration:2.9s}
+#scene .act-sort{animation-name:sort-pages;animation-duration:2.9s}
+#scene .act-walk{animation-name:walk-to-sign;animation-duration:6.8s}
+#scene .act-check-map{animation-name:unfold-map;animation-duration:3.3s}
+@keyframes arm-lower{0%,100%{rotate:-12deg}48%,68%{rotate:9deg}}
+@keyframes tip-can{0%,100%{rotate:-14deg}45%,70%{rotate:7deg}}
+@keyframes seed-into-soil{0%,16%{translate:-30px -57px;opacity:0}22%{translate:-28px -56px;opacity:1}43%{translate:-11px -43px}66%,96%{translate:0 0;opacity:1}100%{opacity:0}}
+@keyframes water-to-soil{0%,24%,100%{translate:-5px -13px;opacity:0}40%{opacity:1}66%,82%{translate:7px 8px;opacity:.9}90%{opacity:0}}
+@keyframes rainfall{from{translate:0 -8px;opacity:0}15%{opacity:1}to{translate:-16px 39px;opacity:0}}
+@keyframes nod{0%,100%{rotate:-5deg}42%{rotate:8deg}72%{rotate:2deg}}
+@keyframes offer-page{0%,100%{rotate:9deg}45%,62%{rotate:-13deg}}
+@keyframes listen{0%,100%{rotate:0deg}55%{rotate:-4deg;translate:-6px 0}}
+@keyframes check-agenda{0%,100%{translate:0 0}55%,72%{translate:15px -1px}}
+@keyframes turn-tool{0%,100%{rotate:-5deg}45%,67%{rotate:6deg}}
+@keyframes turn-screw{0%,100%{rotate:-32deg}55%{rotate:44deg}}
+@keyframes pencil-strokes{0%,100%{rotate:3deg}23%{rotate:-10deg}40%{rotate:1deg}64%{rotate:-13deg}80%{rotate:-1deg}}
+@keyframes sort-pages{0%,100%{translate:0 0;rotate:0deg}55%,70%{translate:13px -5px;rotate:5deg}}
+@keyframes walk-to-sign{0%{translate:0 0;opacity:0}12%{opacity:1}35%{translate:52px -2px}60%{translate:90px 0}78%,92%{translate:112px -2px;opacity:1}100%{translate:112px -2px;opacity:0}}
+@keyframes unfold-map{0%,100%{rotate:6deg;scale:.95 1}48%,68%{rotate:-8deg;scale:1.04 1}}
+@media(prefers-reduced-motion:reduce){#scene [class^="act-"]{animation:none}}

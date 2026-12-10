@@ -158,6 +158,7 @@ function suspendTimer(){
 }
 function syncMotion(){
   const active=playing && inView && !document.hidden;
+  el('scene').dataset.actors=active&&!reduced.matches?'playing':'paused';
   for(const animation of animations){
     if(!active && animation.playState==='running') animation.pause();
     if(active && !reduced.matches && animation.playState==='paused') animation.play();
@@ -171,6 +172,7 @@ function syncMotion(){
       remaining=0;
       playing=false;
       el('caption').textContent+=' · 안내 끝';
+      syncMotion();
       return;
     }
     showStep(step+1);
@@ -206,6 +208,7 @@ function render(){
   el('headline').textContent=result.title;
   el('feedback').textContent=result.note;
   animateScene();
+  syncMotion();
 }
 function manual(){
   guided=false;

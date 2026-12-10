@@ -11,7 +11,7 @@ export function startTour({stage, steps, show, motion}) {
   let timer;
 
   function display() {
-    show(steps[index], running && !reduced.matches);
+    show(steps[index], running);
     caption.textContent = (index + 1) + ' / ' + steps.length + ' · ' + steps[index].caption;
   }
   function schedule() {

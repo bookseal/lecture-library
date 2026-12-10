@@ -3,3 +3,5 @@
 
 #tour{background:#14272b;border-left:3px solid #93dcbd;padding:.65rem .85rem;margin:0 0 .85rem}#tour strong{color:#b1eed2}#tour p{margin:.25rem 0 .55rem;line-height:1.5}#tour button{font-size:14px;min-height:34px}
 .model-expanded main{width:min(calc(100% - 24px),1550px)}.model-expanded nav{position:sticky;top:0;background:#10191f;z-index:4;padding:6px 0}.model-expanded header{display:none}.model-expanded #scene{max-height:55vh}
+
+.beam-fronts{animation:beam-travel 1.1s linear infinite}.halt .beam-fronts{animation-play-state:paused}@keyframes beam-travel{to{transform:translateX(68px)}}

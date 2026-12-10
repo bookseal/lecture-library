@@ -22,7 +22,7 @@ export function softwareRenderer(canvas){
  for(let y=minY;y<=maxY;y++){let u=((minX-ax)*ey-(y-ay)*ex)/det,v=(dx*(y-ay)-dy*(minX-ax))/det;
  for(let x=minX;x<=maxX;x++,u+=ey/det,v-=dy/det){if(u<0||v<0||u+v>1)continue;const k=y*w+x,z=coords[a+2]+u*dzb+v*dzc;if(z>=depth[k])continue;depth[k]=z;const grain=((x*17+y*47+x*y*3)%19-9)*.003,light=coords[a+3]+u*db+v*dc+grain,o=k*4;pixels[o]=cr*light;pixels[o+1]=cg*light;pixels[o+2]=cb*light;pixels[o+3]=255}}}
  }
- scene.traverse(mesh=>{if(!mesh.isMesh)return;if(mesh.material.isShaderMaterial){shells.push(mesh);return}if(mesh.isInstancedMesh){const m=mesh.matrixWorld.clone(),world=m.clone();for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m);world.multiplyMatrices(mesh.matrixWorld,m);project(mesh,world)}}else project(mesh,mesh.matrixWorld)});
+ scene.traverseVisible(mesh=>{if(!mesh.isMesh)return;if(mesh.material.isShaderMaterial){shells.push(mesh);return}if(mesh.isInstancedMesh){const m=mesh.matrixWorld.clone(),world=m.clone();for(let i=0;i<mesh.count;i++){mesh.getMatrixAt(i,m);world.multiplyMatrices(mesh.matrixWorld,m);project(mesh,world)}}else project(mesh,mesh.matrixWorld)});
  ctx.putImageData(buffer,0,0);
  for(const mesh of shells){const r=mesh.scale.x*f/Math.sqrt(distance*distance-mesh.scale.x**2);const grad=ctx.createRadialGradient(w/2,h/2,r*.81,w/2,h/2,r);grad.addColorStop(0,'#a1f9df00');grad.addColorStop(.83,'#a1f9df12');grad.addColorStop(1,'#b6f9e9bb');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(w/2,h/2,r,0,Math.PI*2);ctx.fill()}
  }

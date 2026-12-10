@@ -107,6 +107,7 @@ function loop(now){
  const dt=lastFrame?Math.min((now-lastFrame)/1000,.08):0;
  if(dt<1/32&&lastFrame){frame=requestAnimationFrame(loop);return}lastFrame=now;
  if(changeView){const t=clamp((now-changeView.start)/700,0,1),ease=t*t*(3-2*t),v=changeView.from.map((x,i)=>x+(changeView.to[i]-x)*ease);[state.azimuth,state.elevation,state.distance]=v;state.target=v.slice(3);if(t>=1)changeView=null;dirty=true}
+ if(tourRunning && stageVisible && state.wave && cameraName!=='screen'){state.time+=dt;dirty=true}
  if(tourRunning && state.hits.length < tourTarget){
   measure(Math.min(tourTarget-state.hits.length, Math.ceil(dt*320)));
   $('run-state').textContent='자동 시연 중';
@@ -127,7 +128,7 @@ view('bench',true);updateStatus();frame=requestAnimationFrame(loop);
 startTour({
   stage: document.querySelector('.viewport'),
   steps: [
-    {mode:'both', count:1, separation:.30, caption:'두 틈을 열었습니다. 검출판에 닿은 광자 한 개는 점 하나로 기록됩니다.'},
+    {mode:'both', count:1, separation:.30, caption:'두 틈에서 나온 파면이 겹쳐 퍼지는 모습을 봅니다. 물결선은 위상 모형입니다. 광자 한 개는 오른쪽 검출판에 점 하나를 남깁니다.'},
     {mode:'both', count:800, accumulate:true, separation:.30, caption:'같은 조건에서 검출점을 800개까지 모읍니다. 점이 몰린 밝은 띠와 그 사이의 어두운 자리를 보세요.'},
     {mode:'which', count:800, separation:.30, caption:'두 틈을 그대로 열고 경로를 구별하는 표지를 남겼습니다. 같은 800개의 점이 넓게 모이고 간섭 줄무늬가 사라집니다.'},
     {mode:'both', count:800, separation:.30, caption:'경로 표지를 없애자 줄무늬가 다시 보입니다. 이 조건에서 밝은 줄 사이의 예상 간격은 2.70 mm입니다.'},
@@ -145,12 +146,13 @@ startTour({
     }
     reset('');
     tourTarget = step.count;
-    measure(step.accumulate && animate ? 1 : step.count);
-    view('screen', true);
+    measure(animate && step.count>1 ? 1 : step.count);
+    view(step.count===1?'bench':'screen', true);
   },
   motion(active, animate, visible) {
     stageVisible = visible;
     tourRunning = animate;
+    if(active&&animate&&tourTarget===1&&!state.wave){state.wave=true;$('wave').checked=true;dirty=true}
     if (active) $('run-state').textContent = animate ? '자동 시연 중' : '시연 정지';
     else updateStatus();
   }

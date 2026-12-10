@@ -28,16 +28,40 @@ function cleavage(g,stage){
  p.forEach((c,i)=>{const geo=sphere.clone(),a=geo.attributes.position;for(let k=0;k<a.count;k++){const d=vec(a.getX(k),a.getY(k),a.getZ(k)).normalize();const b=c.dot(d);let dist=-b+Math.sqrt(b*b+1.43*1.43-c.lengthSq());for(const n of p){if(n===c)continue;const v=n.clone().sub(c),dot=v.dot(d);if(dot>0)dist=Math.min(dist,v.lengthSq()/(2*dot))}
  // Blend the packed partition toward a sphere to round each cleavage furrow.
  const s=1.43/Math.cbrt(p.length);dist=dist*.77+s*.23;const ripple=1+.012*Math.sin(6*d.x+i)*Math.cos(9*d.y+3*d.z);a.setXYZ(k,d.x*dist*.95*ripple,d.y*dist*.95*ripple,d.z*dist*.95*ripple)}
- geo.computeVertexNormals();blob(g,i%2?mats.pink:mats.egg,c,vec(1,1,1),geo);
+ geo.computeVertexNormals();
+ const cell=blob(g,i%2?mats.pink:mats.egg,c,vec(1,1,1),geo);
+ if(stage===0){
+   const original=a.array.slice();
+   // A furrow indents the cell at the division plane. The zona stays fixed.
+   const groove=Array.from({length:a.count},(_,j)=>Math.exp(-((original[j*3]/.39)**2)));
+   g.userData.furrow=depth=>{
+     for(let j=0;j<a.count;j++){
+       const neck=1-.89*depth*groove[j];
+       a.setXYZ(j,original[j*3]*(1+.032*depth),original[j*3+1]*neck,original[j*3+2]*neck);
+     }
+     a.needsUpdate=true;cell.geometry.computeVertexNormals();
+   };
+ }
  });shell(g,1.52);
 }
 function blast(g,cut){
- const n=250;for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,phi=i*Math.PI*(3-Math.sqrt(5)),h=Math.sqrt(1-y*y),d=vec(h*Math.cos(phi),y,h*Math.sin(phi));if(d.z>1.05-cut*.015)continue;const mesh=blob(g,mats.lining,d.clone().multiplyScalar(1.39),vec(.187,.175,.088));mesh.lookAt(d.clone().multiplyScalar(3))}
+ const surface=[];const n=250;for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,phi=i*Math.PI*(3-Math.sqrt(5)),h=Math.sqrt(1-y*y),d=vec(h*Math.cos(phi),y,h*Math.sin(phi));const mesh=blob(g,mats.lining,d.clone().multiplyScalar(1.39),vec(.187,.175,.088));mesh.lookAt(d.clone().multiplyScalar(3));surface.push([mesh,d.z])}
+ g.userData.cut=value=>{const plane=1.05-value*.015;for(const [mesh,z] of surface)mesh.visible=z<=plane};
+ g.userData.cut(cut);
  const inner=[];for(let i=0;i<22;i++){let a=i*2.4,r=.42*Math.sqrt((i+.5)/22);inner.push([vec(-.8+r*Math.cos(a),.38+r*Math.sin(a),-.48+.2*Math.sin(i*2)),vec(.23,.23,.22)])}dots(g,mats.inner,inner);
 }
-function calf(g){g.rotation.z=-.12;for(const side of [-1,1]){const points=[];for(let j=0;j<=36;j++){let t=j/36;const radius=.024+.52*Math.pow(Math.sin(Math.PI*t),.72)*(.52+.75*t);points.push(new T.Vector2(radius,-1.55+3.08*t))}
- const belly=blob(g,mats.red,vec(side*.33,.23,0),vec(1,1,.8),new T.LatheGeometry(points,42));belly.rotation.z=-side*.09;for(let i=0;i<22;i++){const a=i*2.399;line(belly,points.filter((_,j)=>j%3===0).map(p=>vec((p.x+.004)*Math.cos(a+.14*p.y),p.y,(p.x+.004)*Math.sin(a+.14*p.y))),.008,i%4?mats.fiber:mats.pale)}}
- line(g,[vec(0,-1.96,0),vec(.025,-1.49,.02),vec(.11,-1.16,.05),vec(.21,-.85,.18)],.105,mats.pale);line(g,[vec(0,-1.54,0),vec(-.08,-1.2,.04),vec(-.22,-.9,.18)],.075,mats.pale)
+function calf(g){
+ const muscle=new T.Group(),tendon=new T.Group();
+ g.add(muscle,tendon);g.rotation.z=-.12;
+ g.userData.contract=strength=>{
+   // Keep the proximal attachment in place as the distal end pulls the tendon up.
+   muscle.scale.set(1+.13*strength,1-.21*strength,1+.1*strength);
+   muscle.position.y=1.76*.21*strength;
+   tendon.position.y=.61*strength;
+ };
+ for(const side of [-1,1]){const points=[];for(let j=0;j<=36;j++){let t=j/36;const radius=.024+.52*Math.pow(Math.sin(Math.PI*t),.72)*(.52+.75*t);points.push(new T.Vector2(radius,-1.55+3.08*t))}
+ const belly=blob(muscle,mats.red,vec(side*.33,.23,0),vec(1,1,.8),new T.LatheGeometry(points,42));belly.rotation.z=-side*.09;for(let i=0;i<22;i++){const a=i*2.399;line(belly,points.filter((_,j)=>j%3===0).map(p=>vec((p.x+.004)*Math.cos(a+.14*p.y),p.y,(p.x+.004)*Math.sin(a+.14*p.y))),.008,i%4?mats.fiber:mats.pale)}}
+ line(tendon,[vec(0,-1.96,0),vec(.025,-1.49,.02),vec(.11,-1.16,.05),vec(.21,-.85,.18)],.105,mats.pale);line(tendon,[vec(0,-1.54,0),vec(-.08,-1.2,.04),vec(-.22,-.9,.18)],.075,mats.pale)
 }
 function bundle(g,cell){
  const sleeve=new T.Group();g.add(sleeve);sleeve.rotation.set(.3,-.15,-.96);
@@ -58,7 +82,18 @@ function mitochondrion(g){
  const strip=[];
  for(let j=0;j<pts.length-1;j++){const a=pts[j],b=pts[j+1],floor=p=>vec(p.x+.025,p.y,-.61*Math.sqrt(Math.max(.02,1-(p.x/1.54)**2-(p.y/.68)**2)));for(const p of [floor(a),a,b,floor(a),b,floor(b)])strip.push(p.x,p.y,p.z)}
  const fold=new T.BufferGeometry();fold.setAttribute('position',new T.Float32BufferAttribute(strip,3));fold.setIndex(Array.from({length:strip.length/3},(_,j)=>j));fold.computeVertexNormals();g.add(new T.Mesh(fold,mats.fiber));line(g,pts,.044,mats.inner)}
- g.rotation.z=.18
+ g.rotation.z=.18;
+ // A schematic pair marks substrates approaching one site on the folded membrane.
+ const adp=blob(g,mats.gold,vec(0,0,0),vec(.12,.12,.12));
+ const phosphate=blob(g,mats.aqua,vec(0,0,0),vec(.082,.082,.082));
+ g.userData.assembly=phase=>{
+   const approach=Math.min(1,phase/.55),release=Math.max(0,(phase-.55)/.45);
+   adp.position.set(-.64*(1-approach)+.24*release,.26+.50*(1-approach)+.50*release,.38);
+   phosphate.position.set(.52*(1-approach)+.24*release,.26+.60*(1-approach)+.50*release,.39);
+   phosphate.visible=phase<.58;
+   adp.scale.setScalar(phase<.55?.12:.16);
+ };
+ g.userData.assembly(0);
 }
 export function createView(canvas,birth,software=false){
  if(software)sphere=new T.SphereGeometry(1,20,14);
@@ -66,9 +101,47 @@ export function createView(canvas,birth,software=false){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,50),pivot=new T.Group();scene.add(pivot);
  scene.add(new T.HemisphereLight(0xfff4e4,0x48354f,1.8));for(const [color,p,intensity] of [[0xffe6ce,[2,4,4],2.6],[0x6cd8e0,[-3,1,-2],3],[0xf39b9b,[1,-3,1],.9]]){const l=new T.DirectionalLight(color,intensity);l.position.set(...p);scene.add(l)}
  const dust=[];for(let i=0;i<210;i++)dust.push((rand()-.5)*15,(rand()-.5)*9,-3-rand()*4);const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(dust,3));scene.add(new T.Points(bg,new T.PointsMaterial({color:0xbfdcd2,size:.013,transparent:true,opacity:.47})));
- let content,stage=0,dist=7,yaw=0,pitch=0,pulse=0;
- function render(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;const ratio=renderer.getPixelRatio();if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);camera.aspect=w/h;camera.position.set(0,0,dist*Math.max(1,.87/camera.aspect));camera.updateProjectionMatrix();pivot.rotation.set(pitch,yaw,0,'YXZ');const target=!birth&&(stage===1||stage===2)?content.children[0]:content;target.scale.set(1+pulse*.1,1-pulse*.16,1+pulse*.07);renderer.render(scene,camera)}
- function set(i,cut){stage=i;if(content){pivot.remove(content);content.traverse(o=>{if(o.geometry&&o.geometry!==sphere)o.geometry.dispose();if(o.material?.isShaderMaterial)o.material.dispose();if(o.isInstancedMesh)o.dispose()})}content=new T.Group();pivot.add(content);if(birth){if(i<4)cleavage(content,i);else blast(content,cut)}else [calf,()=>bundle(content,false),()=>bundle(content,true),mitochondrion][i](content);render()}
- function reset(){yaw=birth&&stage<4?-.44:-.1;pitch=birth&&stage<4?.18:-.06;dist=!birth&&stage===0?7.1:6.15;render()}
- return {set,reset,resize:render,rotate(x,y){yaw+=x;pitch=Math.max(-1.5,Math.min(1.5,pitch+y));render()},zoom(x){dist=Math.max(4.8,Math.min(10,dist+x));render()},contract(x){pulse=x;render()}}
+ let content,stage=-1,dist=7,yaw=0,pitch=0,guideYaw=0,guidePitch=0;
+ function render(){
+   const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||!content)return;
+   const ratio=renderer.getPixelRatio();
+   if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
+   camera.aspect=w/h;camera.position.set(0,0,dist*Math.max(1,.87/camera.aspect));camera.updateProjectionMatrix();
+   pivot.rotation.set(pitch+guidePitch,yaw+guideYaw,0,'YXZ');renderer.render(scene,camera);
+ }
+ function set(i,cut){
+   if(stage===i){content.userData.cut?.(cut);content.userData.furrow?.(0);content.userData.assembly?.(0);render();return}
+   stage=i;
+   if(content){pivot.remove(content);content.traverse(o=>{if(o.geometry&&o.geometry!==sphere)o.geometry.dispose();if(o.material?.isShaderMaterial)o.material.dispose();if(o.isInstancedMesh)o.dispose()})}
+   content=new T.Group();pivot.add(content);
+   if(birth){if(i<4)cleavage(content,i);else blast(content,cut)}
+   else [calf,()=>bundle(content,false),()=>bundle(content,true),mitochondrion][i](content);
+   render();
+ }
+ function reset(){
+   guideYaw=guidePitch=0;
+   yaw=birth&&stage<4?-.44:-.1;pitch=birth&&stage<4?.18:-.06;
+   dist=!birth&&stage===0?7.65:6.15;render();
+ }
+ function musclePose(s){
+   if(stage===0){content.userData.contract(s);return}
+   if(stage===1||stage===2){content.children[0].scale.set(1+s*.12,1-s*.20,1+s*.1)}
+ }
+ function animate(phase,action){
+   const cycle=.5-.5*Math.cos(phase*4*Math.PI);
+   const sweep=Math.sin(phase*Math.PI);
+   if(birth){
+     guideYaw=stage===4?.16*sweep:.63*sweep;
+     guidePitch=.12*sweep;
+     if(stage===0)content.userData.furrow(phase*phase*(3-2*phase));
+     if(action==='open')content.userData.cut(78*phase*phase*(3-2*phase));
+   }else{
+     guideYaw=stage===1?1.02*sweep:.23*sweep;
+     guidePitch=stage===1?-.36*sweep:.07*sweep;
+     if(stage<3)musclePose(cycle);
+     if(stage===3)content.userData.assembly(action==='fill'?phase:0);
+   }
+   render();
+ }
+ return {set,reset,animate,software,resize:render,rotate(x,y){yaw+=x;pitch=Math.max(-1.5,Math.min(1.5,pitch+y));render()},zoom(x){dist=Math.max(4.8,Math.min(10,dist+x));render()},contract(x){if(!birth)musclePose(x);render()}};
 }
