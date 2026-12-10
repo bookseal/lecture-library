@@ -80,3 +80,5 @@ main .reader-lab p.lab-result, main .lab-comparison {
 @media(max-width:640px){.domain-activity{display:block}.domain-activity img{width:100%;max-height:165px;margin-bottom:.5rem}}
 
 .episode-position { display:inline-block; color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums }
+.hero .reading-record { margin:.3em 0; color:var(--muted); font-size:.85rem }
+.reading-complete { margin:1em 0; padding:.6em 1em; font:inherit; cursor:pointer; border:1px solid var(--line); color:var(--ink); background:var(--surface); border-radius:5px }
