@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="자연과학 강의를 문답과 그림, 퀴즈로 따라 읽는 강의 서재">
+  <title>강의 서재</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f8f5ee; color: #202d2a; font: 17px/1.7 system-ui, sans-serif; word-break: keep-all }
+    main { max-width: 960px; margin: auto; padding: clamp(24px, 7vw, 76px) }
+    header { border-top: 4px solid #204a3f; padding-block: 32px; border-bottom: 1px solid #a6b4a9 }
+    h1, h3 { font-family: Georgia, AppleMyungjo, "Noto Serif CJK KR", serif; letter-spacing: -.045em }
+    h1 { font-size: clamp(42px, 8vw, 72px); line-height: 1.15; margin: 0 }
+    header p { margin: 14px 0 0 }
+    h2 { font-size: 16px; margin: 32px 0 14px }
+    ul { list-style: none; margin: 0; padding: 0 }
+    .book { display: grid; grid-template-columns: minmax(130px, 195px) 1fr; gap: clamp(20px, 5vw, 48px); align-items: center; color: inherit; text-decoration: none; padding-block: 14px 28px }
+    .cover { aspect-ratio: 3/4; padding: 18px; display: flex; align-items: flex-end; color: #fcf9f0; box-shadow: inset 5px 0 #102d27; background: repeating-radial-gradient(ellipse at 100% 0%, transparent 0 17px, #598174 18px, transparent 20px), #244f43; font: 600 clamp(16px, 3vw, 28px)/1.4 Georgia, AppleMyungjo, serif }
+    h3 { font-size: clamp(24px, 4vw, 38px); line-height: 1.32; margin: 4px 0 10px }
+    .book p { margin: 8px 0 }
+    .meta { color: #485f55; font-size: 15px }
+    .read { display: inline-block; color: #205946; text-decoration: underline; text-underline-offset: 4px; margin-top: 9px }
+    a:focus-visible { outline: 3px solid #985212; outline-offset: 5px }
+    a:hover h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px }
+    @media(max-width: 520px) { .book { grid-template-columns: 78px 1fr; align-items: start; gap: 16px } .cover { font-size: 13px; padding: 10px } }
+  </style>
+</head>
+<body>
+  <main>
+    <header><h1>강의 서재</h1><p>자연과학 강의를 문답과 그림으로 따라 읽고, 퀴즈로 이해를 확인합니다.</p></header>
+    <section aria-labelledby="catalog">
+      <h2 id="catalog">강의 목록</h2>
+      <ul>
+        <li><a class="book" href="lectures/quantum-mechanics.html" aria-labelledby="quantum-title">
+          <span class="cover" aria-hidden="true">양자역학</span>
+          <div>
+            <p class="meta">김갑진 교수 · 언더스탠딩</p>
+            <h3 id="quantum-title">양자역학에서 양자컴퓨터까지</h3>
+            <p>편광판 두 장이 빛을 막았는데, 사이에 한 장을 더 넣으면 왜 다시 밝아질까요? 물결과 측정에서 시작해 양자컴퓨터의 계산까지 따라갑니다.</p>
+            <p class="meta">영상 2시간 37분 · 33개 읽기 구간 · 퀴즈 33개</p>
+            <span class="read">강의 읽기 →</span>
+          </div>
+        </a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
