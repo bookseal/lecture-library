@@ -3,7 +3,7 @@ import {mountFallback} from './fallback.js';
 const $=id=>document.getElementById(id),clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let canvas=$('world'), renderer, playing=!reduced.matches, dirty=true, changeView=null, cameraName='bench';
-const state={target:[0,.55,0],azimuth:-.66,elevation:.39,distance:14,time:0,hits:[],wavelength:540,separation:.30,mode:'both',wave:!reduced.matches};
+const state={quality:"high",pixelRatio:1,target:[0,.55,0],azimuth:-.66,elevation:.39,distance:14,time:0,hits:[],wavelength:540,separation:.30,mode:'both',wave:!reduced.matches};
 const modes={both:'두 틈 열기',which:'경로 정보 남기기',left:'왼쪽 틈만',right:'오른쪽 틈만'};
 const notes={both:'어느 틈을 지났는지 구별할 수 없어 두 경로의 확률진폭이 겹칩니다.',which:'두 경로에 완전히 구별되는 표지를 남깁니다. 경로 표지를 따로 읽지 않아도 검출판의 간섭 줄무늬가 사라집니다.',left:'오른쪽 틈을 닫았습니다. 한 틈이 만드는 넓은 회절 분포를 살펴보세요.',right:'왼쪽 틈을 닫았습니다. 대칭인 장치에서는 한 틈씩 열었을 때의 먼 거리 분포가 같습니다.'};
 let sample=makeSampler(state.wavelength,state.separation,state.mode),snapshot=null;
@@ -59,6 +59,13 @@ function reset(message){state.hits=[];carry=0;sample=makeSampler(state.wavelengt
 function condition(){reset('새 조건으로 기록합니다.')}
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{if(state.mode===b.dataset.mode)return;state.mode=b.dataset.mode;for(const el of document.querySelectorAll('[data-mode]'))el.setAttribute('aria-pressed',String(el===b));condition()};
 for(const [id,key] of [['wavelength','wavelength'],['separation','separation']])$(id).oninput=()=>{state[key]=Number($(id).value);condition()};
+for(const button of document.querySelectorAll('[data-quality]')){
+ button.onclick=()=>{
+  state.quality=button.dataset.quality;
+  for(const item of document.querySelectorAll('[data-quality]'))item.setAttribute('aria-pressed',String(item===button));
+  dirty=true;
+ };
+}
 $('wave').onchange=()=>{state.wave=$('wave').checked;dirty=true};
 $('play').onclick=()=>{if(!playing&&state.hits.length===10000)reset('새 기록을 시작합니다.');playing=!playing;carry=0;dirty=true;updateStatus()};
 $('single').onclick=()=>{playing=false;measure(1)};
@@ -100,7 +107,12 @@ function loop(now){
  if(dt<1/32&&lastFrame){frame=requestAnimationFrame(loop);return}lastFrame=now;
  if(changeView){const t=clamp((now-changeView.start)/700,0,1),ease=t*t*(3-2*t),v=changeView.from.map((x,i)=>x+(changeView.to[i]-x)*ease);[state.azimuth,state.elevation,state.distance]=v;state.target=v.slice(3);if(t>=1)changeView=null;dirty=true}
  if(playing){state.time+=dt;carry+=dt*55;const n=Math.floor(carry);carry-=n;if(n)measure(n);if(state.wave)dirty=true}
- if(dirty){renderer.draw(state);locateApparatus();dirty=false}
+ if(dirty){
+  const nativeRatio=window.devicePixelRatio||1;
+  const ratio=state.quality==='high'?clamp(nativeRatio,2,3):Math.min(nativeRatio,1.25);
+  const pixels=Math.max(1,canvas.clientWidth*canvas.clientHeight);
+  state.pixelRatio=Math.min(ratio,Math.sqrt(12000000/pixels));
+  renderer.draw(state);locateApparatus();dirty=false}
  if(chartDirty&&(now-lastChart>220||!playing)){profile($('profile'),state.wavelength,state.separation,state.mode,state.hits);chartDirty=false;lastChart=now}
  frame=requestAnimationFrame(loop);
 }

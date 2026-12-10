@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 
 export function mountStage(canvas) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'low-power'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'});
   renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
   renderer.setClearColor(0x10191c);
@@ -29,7 +28,7 @@ export function mountStage(canvas) {
     return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z);
   }
   function barrel(x,y,z,r,length,m,axis='y') {
-    const obj = mesh(new THREE.CylinderGeometry(r,r,length,32),m,x,y,z);
+    const obj = mesh(new THREE.CylinderGeometry(r,r,length,64),m,x,y,z);
     if(axis==='x') obj.rotation.z=Math.PI/2;
     if(axis==='z') obj.rotation.x=Math.PI/2;
     return obj;
@@ -112,9 +111,12 @@ export function mountStage(canvas) {
   for(const z of [-1,1].map(k=>k*(screenW/2+.05)))
     box(4,opticalY,z,.13,screenH,.10,graphite);
   const sheet=document.createElement('canvas');
-  sheet.width=768; sheet.height=448;
+  const gridWidth=768,gridHeight=448;
+  sheet.width=gridWidth*2; sheet.height=gridHeight*2;
   const ctx=sheet.getContext('2d');
+  ctx.scale(2,2);
   const texture=new THREE.CanvasTexture(sheet);
+  texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   texture.colorSpace=THREE.SRGBColorSpace;
   const panel=mesh(new THREE.PlaneGeometry(screenW,screenH),
     new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false}),4,opticalY,0);
@@ -147,8 +149,8 @@ export function mountStage(canvas) {
   return {
     draw(state){
       const w=canvas.clientWidth || 1,h=canvas.clientHeight || 1;
-      if(w!==width||h!==height){
-        width=w;height=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+      if(w!==width||h!==height||renderer.getPixelRatio()!==state.pixelRatio){
+        width=w;height=h;renderer.setDrawingBufferSize(w,h,state.pixelRatio);camera.aspect=w/h;camera.updateProjectionMatrix();
       }
       const [tx,ty,tz]=state.target;
       const ce=Math.cos(state.elevation),r=state.distance;
@@ -175,16 +177,16 @@ export function mountStage(canvas) {
       if(lastCount!==hits.length||lastFirst!==hits[0]||lastColor!==color){
         let start=lastCount;
         if(start<0||start>hits.length||lastFirst!==hits[0]||lastColor!==color){
-          ctx.fillStyle='#17252a';ctx.fillRect(0,0,sheet.width,sheet.height);
+          ctx.fillStyle='#17252a';ctx.fillRect(0,0,gridWidth,gridHeight);
           ctx.strokeStyle='#223137';ctx.lineWidth=1;ctx.beginPath();
-          for(let x=0;x<sheet.width;x+=48){ctx.moveTo(x,0);ctx.lineTo(x,sheet.height);}
-          for(let y=0;y<sheet.height;y+=48){ctx.moveTo(0,y);ctx.lineTo(sheet.width,y);}
+          for(let x=0;x<gridWidth;x+=48){ctx.moveTo(x,0);ctx.lineTo(x,gridHeight);}
+          for(let y=0;y<gridHeight;y+=48){ctx.moveTo(0,y);ctx.lineTo(gridWidth,y);}
           ctx.stroke();start=0;
         }
         ctx.fillStyle='hsl('+hue+',100%,82%)';
         for(let i=start;i<hits.length;i++){
           const [u,v]=hits[i];
-          ctx.fillRect((u+1)*.5*(sheet.width-5),(1-v)*.5*(sheet.height-5),5,5);
+          ctx.beginPath();ctx.arc(2.5+(u+1)*.5*(gridWidth-5),2.5+(1-v)*.5*(gridHeight-5),2.5,0,Math.PI*2);ctx.fill();
         }
         texture.needsUpdate=true;lastCount=hits.length;lastFirst=hits[0];lastColor=color;
       }

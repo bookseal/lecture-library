@@ -5,7 +5,7 @@ export function mountFallback(canvas) {
     const {azimuth: a, elevation: e, distance, target, hits, mode, time} = state;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const ratio = state.pixelRatio;
     if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
     if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);

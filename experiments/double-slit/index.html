@@ -13,6 +13,7 @@
 <p id="mode-note" class="note"></p>
 <label class="range">빛의 파장 <output for="wavelength" id="w-value">540 nm</output><input type="range" id="wavelength" min="450" max="650" step="5" value="540"></label>
 <label class="range">두 틈의 중심 간격 <output for="separation" id="d-value">0.30 mm</output><input type="range" id="separation" min="0.20" max="0.50" step="0.01" value="0.30"></label>
+<fieldset><legend>렌더링 화질</legend><div class="seg"><button type="button" data-quality="balanced" aria-pressed="false">균형</button><button type="button" data-quality="high" aria-pressed="true">고해상도</button></div></fieldset>
 <label class="wave"><input type="checkbox" id="wave" checked>파면 겹쳐 보기</label>
 <section class="readout"><h3>검출판의 가로 분포</h3><svg id="profile" role="img" aria-label="가로 위치별 이론 분포와 누적 검출 분포" viewBox="0 0 320 120"></svg><p class="key">청록선 · 이론　 회색 막대 · 검출</p><p id="spacing"></p><button type="button" id="pin">현재 분포 보관</button><div id="reference" hidden><p id="reference-label"></p><svg id="reference-chart" role="img"></svg><button type="button" id="unpin">비교 끝내기</button></div></section>
 <div class="last"><button id="clear" type="button">검출 기록 지우기</button><span id="announce" role="status"></span></div>

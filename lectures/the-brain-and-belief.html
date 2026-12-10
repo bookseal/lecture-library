@@ -59,7 +59,82 @@ dialog.spin-room{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100
 .spin-room .reader-lab>*{grid-column:2}.spin-room .reader-lab h3{color:#e8f5e9;font-size:clamp(23px,2.4vw,43px)}.spin-room .reader-lab>p{color:#d4e4dd}
 .spin-room .lab-visual{grid-column:1;grid-row:1 / span 10;align-self:center;background:radial-gradient(ellipse,#d5ece2,#93b5ad);border:1px solid #72a79d;box-shadow:0 20px 90px #06151699;border-radius:18px}
 .spin-room .lab-visual svg{width:100%;max-width:none;display:block}.spin-room .lab-orbit p,.spin-room .lab-camera-tools{color:#183d36}.spin-room .lab-controls label{color:#dbede3}.spin-room .lab-controls output{color:#ffd198}.spin-room .reader-lab p.lab-result{color:#163a35}.spin-room .lab-comparison{color:#243d32}.spin-room .reader-lab [data-orbit]{display:none}.spin-room .lab-controls input{accent-color:#93d9bb}
-</style><!-- end lab styles --></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
+</style><!-- end lab styles --><style id="reader-theme">:root {
+  color-scheme: dark;
+  --page: #101217;
+  --surface: #191d25;
+  --raised: #222833;
+  --text: #edf0f5;
+  --muted: #a1adbf;
+  --link: #b3cbff;
+  --line: #343e4e;
+  --selected: #25344e;
+}
+body {
+  background: var(--page);
+  color: var(--text);
+  font: 17px/1.85 -apple-system, system-ui, "Apple SD Gothic Neo", sans-serif;
+  grid-template-columns: minmax(185px, 245px) minmax(0, 850px);
+  gap: clamp(12px, 4vw, 64px);
+}
+main { max-width: 850px; }
+#contents, .nav-head { background: var(--page); border-color: var(--line); }
+.sidebar-title { font-size: 16px; line-height: 1.6; }
+#toc-list { color: var(--muted); }
+#toc-list ul { border-color: var(--line); }
+#toc-list a { color: var(--muted); }
+#toc-list .active > .chapter-link, #toc-list a[aria-current=location] {
+  background: var(--selected); color: var(--link);
+}
+a, #toc-list a:hover { color: var(--link); }
+.hero, section { border-color: var(--line); }
+.hero h1, section h2 { font-weight: 500; letter-spacing: -.035em; }
+.hero h1 { font-size: clamp(29px, 4vw, 44px); }
+section h2 {
+  font-size: clamp(25px, 3vw, 34px);
+  padding-bottom: .4em;
+  border-bottom: 1px solid var(--line);
+}
+main header.hero:after { display: none; }
+.hero .meta, section header small, .readline, figcaption { color: var(--muted); }
+aside, .activity, figure, .quiz, .reading-task, .diagram, .paragraph-figure,
+.experiment, .result-chart, .atlas-pair, .atlas-frame, main .reader-lab, dialog.atlas-dialog {
+  background: var(--surface); color: var(--text); border-color: var(--line);
+  border-radius: 5px; box-shadow: none;
+}
+.atlas-grid, .atlas-frame-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+figure.atlas-view, figure.atlas-view[data-kind=definition] {
+  background: var(--raised); border-color: var(--line); border-radius: 4px;
+}
+.atlas-heading h4, .atlas-pair p.atlas-bridge { color: var(--text); }
+.atlas-heading small, .atlas-view[data-kind=definition] small { color: var(--link); }
+figure.atlas-view figcaption, .diagram figcaption, .paragraph-figure figcaption,
+.motion-note { color: var(--muted); }
+.atlas-canvas, .atlas-frame-grid svg, .paragraph-figure svg, .experiment svg,
+.result-chart svg, .motion-fallback svg { color-scheme: light; color: #203b3d; background: #f8f6ec; }
+.motion-panel, .paragraph-figure svg, .diagram svg, .result-chart svg,
+.experiment svg, main .reader-lab svg { max-width: 100%; }
+button, .motion-controls button, .atlas-controls button, .atlas-switch button,
+.atlas-switch select, .atlas-dialog-head button, main .reader-lab button,
+main .lab-controls select {
+  background: var(--raised); color: var(--text); border: 1px solid var(--line);
+}
+button[aria-pressed=true], .motion-controls button[aria-pressed=true],
+.motion-controls .play, .lab-row .play {
+  background: var(--selected); color: var(--text); outline: 1px solid var(--link);
+}
+:focus-visible { outline: 2px solid var(--link) !important; outline-offset: 3px; }
+main .lab-controls label, main .lab-controls output { color: var(--text); }
+main .reader-lab p.lab-result, main .lab-comparison {
+  color: var(--text); background: var(--raised); border-color: var(--link);
+}
+.atlas-controls input, main .lab-controls input { accent-color: var(--link); }
+@media (max-width: 820px) {
+  .sidebar-title { font-size: 14px; }
+  #contents { background: var(--surface); }
+  .nav-head { background: var(--surface); }
+}
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
 <linearGradient id="atlas-wall" x2="1" y2=".8"><stop stop-color="#f9efd7"/><stop offset=".65" stop-color="#e4e5d6"/><stop offset="1" stop-color="#c8d9d0"/></linearGradient>
 <linearGradient id="atlas-floor" x2=".3" y2="1"><stop stop-color="#e6dbc2"/><stop offset="1" stop-color="#f9f1df"/></linearGradient>
 <linearGradient id="atlas-neon" x2="1" y2=".4"><stop stop-color="#172a3a"/><stop offset=".55" stop-color="#254f5c"/><stop offset="1" stop-color="#53445d"/></linearGradient>
