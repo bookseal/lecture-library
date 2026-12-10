@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071116"><title>이중슬릿 실험실 · YouTube 읽기 모드</title><link rel="stylesheet" href="world.css"></head>
+<body><header class="top"><a href="../../lectures/quantum-mechanics.html#c3-world">← 양자역학 강의</a><h1>이중슬릿 실험실</h1><button id="full" type="button">전체화면</button></header>
+<main><section class="viewport" aria-label="회전 가능한 광학 실험대"><canvas id="world" tabindex="0" aria-label="광학 실험대. 드래그 또는 방향키로 회전하고 더하기·빼기 키로 확대하거나 축소합니다."></canvas>
+<div class="apparatus" aria-label="장치로 이동"><button type="button" data-apparatus="source">광자 광원</button><button type="button" data-apparatus="slit">이중슬릿</button><button type="button" data-apparatus="screen">검출판</button></div><div class="corner"><span class="lamp"></span><span id="run-state">준비 중</span></div>
+<div class="count"><span>검출한 광자</span><strong id="count">0</strong></div>
+<div class="views" aria-label="관찰 시점"><button type="button" data-view="bench" aria-pressed="true">실험대 전체</button><button type="button" data-view="source" aria-pressed="false">광원</button><button type="button" data-view="slit" aria-pressed="false">슬릿 가까이</button><button type="button" data-view="screen" aria-pressed="false">검출판 정면</button></div>
+<button class="stage-only" id="focus" aria-pressed="false" type="button">무대만 보기</button><div class="zoom"><button type="button" id="near" aria-label="확대">＋</button><button type="button" id="far" aria-label="축소">−</button></div>
+</section>
+<aside aria-label="실험 조건과 검출 결과"><h2>광자 한 개가 남긴 점</h2><p class="intro">두 틈을 열고 검출판을 보세요. 한 광자는 점 하나를 남깁니다. 수백 점이 모이면 어느 자리가 어둡게 남을까요?</p>
+<div class="transport"><button type="button" id="play">일시정지</button><button type="button" id="single">광자 1개</button><button type="button" id="batch">500개 더</button></div>
+<fieldset id="modes"><legend>슬릿 조건</legend><div class="seg"><button type="button" data-mode="both" aria-pressed="true">두 틈 열기</button><button type="button" data-mode="which" aria-pressed="false">경로 정보 남기기</button><button type="button" data-mode="left" aria-pressed="false">왼쪽 틈만</button><button type="button" data-mode="right" aria-pressed="false">오른쪽 틈만</button></div></fieldset>
+<p id="mode-note" class="note"></p>
+<label class="range">빛의 파장 <output for="wavelength" id="w-value">540 nm</output><input type="range" id="wavelength" min="450" max="650" step="5" value="540"></label>
+<label class="range">두 틈의 중심 간격 <output for="separation" id="d-value">0.30 mm</output><input type="range" id="separation" min="0.20" max="0.50" step="0.01" value="0.30"></label>
+<label class="wave"><input type="checkbox" id="wave" checked>파면 겹쳐 보기</label>
+<section class="readout"><h3>검출판의 가로 분포</h3><svg id="profile" role="img" aria-label="가로 위치별 이론 분포와 누적 검출 분포" viewBox="0 0 320 120"></svg><p class="key">청록선 · 이론　 회색 막대 · 검출</p><p id="spacing"></p><button type="button" id="pin">현재 분포 보관</button><div id="reference" hidden><p id="reference-label"></p><svg id="reference-chart" role="img"></svg><button type="button" id="unpin">비교 끝내기</button></div></section>
+<div class="last"><button id="clear" type="button">검출 기록 지우기</button><span id="announce" role="status"></span></div>
+<details><summary>그림과 수치 읽는 법</summary><p>슬릿 폭은 0.08 mm, 검출판까지의 거리는 1.5 m입니다. 곡선은 멀리 놓인 검출판에서의 상대 분포, 점은 그 분포를 따른 모의 검출입니다. 조건을 바꾸면 새 기록을 시작합니다.</p><p>파면은 위상이 퍼지는 모습을 확대한 도식입니다. 광자가 지나간 궤적을 표시하지 않습니다. 검출판을 정면에서 가까이 볼 때는 점을 읽기 쉽게 파면을 숨깁니다. 장치의 틈과 세로 점 분포는 관찰하기 쉽게 그렸습니다. 각 조건에서 검출된 점의 분포를 비교하며, 틈을 닫았을 때의 총 광량 감소는 계산하지 않습니다.</p><p>화면을 드래그하거나 방향키로 회전하세요. 휠과 ＋·−로 확대할 수 있습니다. 캔버스를 선택하고 W·A·S·D 또는 Shift+드래그로 실험대 주위를 이동하세요. Q·E로 눈높이도 바꿀 수 있습니다.</p></details>
+</aside></main><script type="module" src="world.js"></script></body></html>

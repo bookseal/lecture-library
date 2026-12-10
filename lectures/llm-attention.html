@@ -53,6 +53,12 @@ main header.hero{position:relative;isolation:isolate}main header.hero:after{cont
 .lab-menu{max-width:960px;margin:30px auto 44px;padding:clamp(15px,3vw,25px);border:1px solid #b1bfb2;border-radius:12px;background:#e8efe5;color:#193f39}.lab-menu h2{margin:0 0 12px;font-size:24px}.lab-menu>div{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px}.lab-menu select{width:auto;flex:1 1 250px}.lab-menu a{display:inline-flex;align-items:center;text-decoration:none;background:#1d5549;color:#fff}
 @media(max-width:640px){.atlas-frame-grid{grid-template-columns:1fr}.reader-lab{padding:12px}.lab-camera-tools{padding:8px}.lab-menu select{max-width:100%}}
 .reader-lab [hidden]{display:none!important}
+dialog.spin-room{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;color:#dcefe7;background:radial-gradient(ellipse at 32% 44%,#274645,#102329 55%,#09161c);overflow:auto}
+.spin-room::backdrop{background:#071117}.spin-room-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 3vw;background:#102025;border-bottom:1px solid #48635d}.spin-room-bar button,.spin-room .reader-lab button{background:#173430;color:#d7f4df;border:1px solid #69877c;border-radius:5px;min-height:39px;padding:7px 12px;cursor:pointer}
+.spin-room .reader-lab{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(300px,1fr);column-gap:3vw;align-content:center;align-items:start;min-height:calc(100dvh - 65px);margin:0;padding:3vw;background:none;border:0;color:#e8f5e9}
+.spin-room .reader-lab>*{grid-column:2}.spin-room .reader-lab h3{color:#e8f5e9;font-size:clamp(23px,2.4vw,43px)}.spin-room .reader-lab>p{color:#d4e4dd}
+.spin-room .lab-visual{grid-column:1;grid-row:1 / span 10;align-self:center;background:radial-gradient(ellipse,#d5ece2,#93b5ad);border:1px solid #72a79d;box-shadow:0 20px 90px #06151699;border-radius:18px}
+.spin-room .lab-visual svg{width:100%;max-width:none;display:block}.spin-room .lab-orbit p,.spin-room .lab-camera-tools{color:#183d36}.spin-room .lab-controls label{color:#dbede3}.spin-room .lab-controls output{color:#ffd198}.spin-room .reader-lab p.lab-result{color:#163a35}.spin-room .lab-comparison{color:#243d32}.spin-room .reader-lab [data-orbit]{display:none}.spin-room .lab-controls input{accent-color:#93d9bb}
 </style><!-- end lab styles --></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
 <linearGradient id="atlas-wall" x2="1" y2=".8"><stop stop-color="#f9efd7"/><stop offset=".65" stop-color="#e4e5d6"/><stop offset="1" stop-color="#c8d9d0"/></linearGradient>
 <linearGradient id="atlas-floor" x2=".3" y2="1"><stop stop-color="#e6dbc2"/><stop offset="1" stop-color="#f9f1df"/></linearGradient>
@@ -593,6 +599,23 @@ return {spec:pairSpec,draw:pairDraw};})();
         }catch{lab.querySelector('.lab-error').textContent='3D 보기를 불러오지 못했습니다. 아래 조절기로 측정축을 바꿀 수 있습니다.'}
         finally{button.disabled=false}
       };
+      const immersive=document.createElement('button');
+      immersive.type='button';immersive.textContent='전체화면 스핀 실험';button.after(immersive);
+      const room=document.createElement('dialog');room.className='spin-room';room.setAttribute('aria-label','전체화면 스핀 실험');
+      room.innerHTML='<div class="spin-room-bar"><b>양자역학 · 스핀 실험실</b><button type="button">강의로 돌아가기</button></div>';
+      document.body.append(room);const exit=room.querySelector('button');const place=document.createComment('스핀 실험 위치');let requested=false;
+      immersive.onclick=()=>{
+        lab.before(place);room.append(lab);immersive.hidden=true;room.showModal();exit.focus();
+        if(host.hidden)button.click();
+        requested=!document.fullscreenElement&&!!document.documentElement.requestFullscreen;
+        if(requested)document.documentElement.requestFullscreen().catch(()=>{requested=false});
+      };
+      exit.onclick=()=>room.close();
+      document.addEventListener('fullscreenchange',()=>{if(requested&&room.open&&!document.fullscreenElement)room.close()});
+      room.addEventListener('close',()=>{
+        place.replaceWith(lab);immersive.hidden=false;immersive.focus({preventScroll:true});
+        if(requested&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});requested=false;
+      });
     }
     draw();
   }

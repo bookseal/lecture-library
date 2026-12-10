@@ -34,6 +34,23 @@
         }catch{lab.querySelector('.lab-error').textContent='3D 보기를 불러오지 못했습니다. 아래 조절기로 측정축을 바꿀 수 있습니다.'}
         finally{button.disabled=false}
       };
+      const immersive=document.createElement('button');
+      immersive.type='button';immersive.textContent='전체화면 스핀 실험';button.after(immersive);
+      const room=document.createElement('dialog');room.className='spin-room';room.setAttribute('aria-label','전체화면 스핀 실험');
+      room.innerHTML='<div class="spin-room-bar"><b>양자역학 · 스핀 실험실</b><button type="button">강의로 돌아가기</button></div>';
+      document.body.append(room);const exit=room.querySelector('button');const place=document.createComment('스핀 실험 위치');let requested=false;
+      immersive.onclick=()=>{
+        lab.before(place);room.append(lab);immersive.hidden=true;room.showModal();exit.focus();
+        if(host.hidden)button.click();
+        requested=!document.fullscreenElement&&!!document.documentElement.requestFullscreen;
+        if(requested)document.documentElement.requestFullscreen().catch(()=>{requested=false});
+      };
+      exit.onclick=()=>room.close();
+      document.addEventListener('fullscreenchange',()=>{if(requested&&room.open&&!document.fullscreenElement)room.close()});
+      room.addEventListener('close',()=>{
+        place.replaceWith(lab);immersive.hidden=false;immersive.focus({preventScroll:true});
+        if(requested&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});requested=false;
+      });
     }
     draw();
   }
