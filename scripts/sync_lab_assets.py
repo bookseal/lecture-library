@@ -1,4 +1,4 @@
-"""Refresh the standalone lab controls in the catalogue and lecture HTML files."""
+"""Refresh the standalone lab controls in the standalone lecture HTML files."""
 import base64
 from pathlib import Path
 import re
@@ -26,7 +26,7 @@ def sync():
     player = '<script>' + source('experiments.js') + '</script>'
     math = module_url(source('three-math.js'))
     orbit = source('three-viewport.js').replace("from './three-math.js'", f"from '{math}'")
-    for path in [ROOT / 'index.html', *sorted((ROOT / 'episodes').glob('*/index.html'))]:
+    for path in sorted((ROOT / 'episodes').glob('*/index.html')):
         page = generated(path.read_text(), 'lab styles', r'<link rel="stylesheet" href="(?:\.\./)?assets/labs/experiments\.css">', style)
         runtime = player
         if path.parent.name.endswith('-quantum-mechanics'):

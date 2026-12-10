@@ -6,6 +6,7 @@
   const buttons = document.querySelectorAll('.preview-toggle');
   let paused = preferences.matches;
   function update() {
+    document.documentElement.dataset.previewPaused = String(paused || document.hidden);
     for (const clip of clips) {
       if (paused || document.hidden || !visible.has(clip)) {
         clip.pause();
