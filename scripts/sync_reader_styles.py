@@ -6,7 +6,7 @@ START = '<style id="reader-theme">'
 
 if __name__ == '__main__':
     style = START + (ROOT / 'assets/reader.css').read_text() + '</style>'
-    for lecture in sorted((ROOT / 'episodes').glob('*/index.html')):
+    for lecture in sorted(p for p in (ROOT / 'episodes').glob('*/index.html') if p.parent.name.isdecimal()):
         html = lecture.read_text()
         head, body = html.split('</head>', 1)
         if START in head:

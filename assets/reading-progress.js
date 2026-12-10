@@ -8,23 +8,18 @@
     } catch { return {}; }
   };
   const cards = [...document.querySelectorAll('a.book')];
-  function slugOf(url) {
-    const path = new URL(url,location.href).pathname;
-    const episode = path.match(/\/episodes\/\d+-([^/]+)(?:\/|$)/);
-    return episode ? episode[1] : path.split('/').pop().replace(/\.html$/, '');
-  }
   if (cards.length) {
     const recent = document.createElement('p');
     document.querySelector('#catalog').after(recent);
     function refresh() {
       let last = null;
       for (const card of cards) {
-        const entry = read(slugOf(card.href));
+        const entry = read(card.dataset.readingSlug);
         let status = card.querySelector('.reading-status');
         if (!status) {
           status = document.createElement('p');
           status.className = 'meta reading-status';
-          status.id = 'progress-' + slugOf(card.href);
+          status.id = 'progress-' + card.dataset.readingSlug;
           card.querySelector('h3').parentElement.append(status);
           card.setAttribute('aria-describedby',status.id);
         }
@@ -52,7 +47,7 @@
 
   const main = document.querySelector('main');
   if (!main || !document.querySelector('.sidebar-title')) return;
-  const slug = slugOf(location.href);
+  const slug = document.documentElement.dataset.readingSlug;
   let storageOK = true;
   const status = document.createElement('p');
   status.className = 'reading-record';

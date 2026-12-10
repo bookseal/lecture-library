@@ -26,10 +26,10 @@ def sync():
     player = '<script>' + source('experiments.js') + '</script>'
     math = module_url(source('three-math.js'))
     orbit = source('three-viewport.js').replace("from './three-math.js'", f"from '{math}'")
-    for path in sorted((ROOT / 'episodes').glob('*/index.html')):
+    for path in sorted(p for p in (ROOT / 'episodes').glob('*/index.html') if p.parent.name.isdecimal()):
         page = generated(path.read_text(), 'lab styles', r'<link rel="stylesheet" href="(?:\.\./)?assets/labs/experiments\.css">', style)
         runtime = player
-        if path.parent.name.endswith('-quantum-mechanics'):
+        if 'data-reading-slug="quantum-mechanics"' in page:
             license_note = source('three-LICENSE.txt')
             runtime = ('<script type="text/plain" id="reader-orbit-module">' + module_url(orbit) +
                        '</script>\n<!-- ' + license_note + ' -->\n' + player)
