@@ -330,11 +330,11 @@ const media=matchMedia('(prefers-reduced-motion: reduce)');for(const f of docume
           card.querySelector('h3').parentElement.append(status);
           card.setAttribute('aria-describedby',status.id);
         }
-        const quizGate = card.dataset.readingSlug === 'quantum-mechanics';
+        const quizGate = card.dataset.readingQuizGate === 'true' || card.dataset.readingSlug === 'quantum-mechanics';
         const legacyTopicIds = entry.quizVersion !== 2;
         const visibleCorrect = Object.keys(entry.correctQuizzes || {}).filter(id => !(quizGate && legacyTopicIds && id.startsWith('topic-quiz-')));
         const completedCount = quizGate && legacyTopicIds ? visibleCorrect.length : entry.completedCount;
-        const quizTotal = quizGate ? 201 : entry.quizTotal;
+        const quizTotal = quizGate ? Number(card.dataset.readingQuizTotal || entry.quizTotal || 0) : entry.quizTotal;
         const done = quizGate && legacyTopicIds ? completedCount >= quizTotal : entry.done;
         const hasProgress = quizGate ? entry.mode === 'quiz' && (completedCount > 0 || entry.quizVersion === 2) : Boolean(entry.updated);
         const chapterLabel = entry.chapter ? entry.chapter + '장' : '도입부';
@@ -375,7 +375,7 @@ const media=matchMedia('(prefers-reduced-motion: reduce)');for(const f of docume
   const main = document.querySelector('main');
   if (!main || !document.querySelector('.sidebar-title')) return;
   const slug = document.documentElement.dataset.readingSlug;
-  const quizGate = slug === 'quantum-mechanics';
+  const quizGate = slug === 'quantum-mechanics' || Boolean(main.querySelector('.topic-quiz'));
   let storageOK = true;
   const status = document.createElement('p');
   status.className = 'reading-record';

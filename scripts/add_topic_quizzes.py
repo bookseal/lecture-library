@@ -1,4 +1,4 @@
-"""Add a text-grounded check after every TOC subtopic in episode one."""
+"""Add an authored conceptual quiz after every TOC subtopic in episodes 1-11."""
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -6,8 +6,6 @@ import json
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGE = ROOT / 'episodes' / '1' / 'index.html'
-QUESTIONS = ROOT / 'episodes' / '1' / 'topic-questions.json'
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
 
 
@@ -80,9 +78,13 @@ def timestamp_link(section_html, local_offset):
     return min(choices, key=lambda link: abs(link.start() - local_offset)).group(1) if choices else ''
 
 
-def main():
-    source = PAGE.read_text()
-    question_bank = json.loads(QUESTIONS.read_text())
+def add_episode(episode):
+    page = ROOT / 'episodes' / str(episode) / 'index.html'
+    questions = ROOT / 'episodes' / str(episode) / 'topic-questions.json'
+    if not questions.exists():
+        raise RuntimeError(f'Missing authored quiz bank: {questions}')
+    source = page.read_text()
+    question_bank = json.loads(questions.read_text())
     source = re.sub(r'<!-- topic-quiz:start -->.*?<!-- topic-quiz:end -->\s*', '', source, flags=re.S)
     style = '<style id="topic-quiz-style">.topic-quiz h4{margin:.1em 0 .6em;font-size:1.05em}</style>'
     if 'id="topic-quiz-style"' not in source:
@@ -123,7 +125,7 @@ def main():
                      f'<p>{escape(record["question"])}</p>',
                      '<div class="options">']
             for text, correct in options:
-                note = ('정답입니다. ' if correct else '이 선택지는 조건을 잘못 적용했습니다. ') + record['rationale']
+                note = ('정답입니다. ' if correct else f'이 선택지는 “{text}”라고 보지만, ') + record['rationale']
                 qhtml.append(f'<button type="button" data-right="{int(correct)}" data-note="{escape(note, quote=True)}">{escape(short(text))}</button>')
             qhtml.append('</div><p class="feedback" role="status"></p>')
             if record['link']:
@@ -142,8 +144,8 @@ def main():
         raise RuntimeError(f'Generated {len(inserts)} of {expected} required topic quizzes.')
     for at, html in sorted(inserts, reverse=True):
         source = source[:at] + html + source[at:]
-    PAGE.write_text(source)
-    print(f'Added {len(inserts)} topic quizzes; existing chapter quizzes remain in place.')
+    page.write_text(source)
+    print(f'Episode {episode}: added {len(inserts)} authored subtopic quizzes.')
 
 
 def ancestors(node, stop):
@@ -154,4 +156,5 @@ def ancestors(node, stop):
 
 
 if __name__ == '__main__':
-    main()
+    for episode in range(1, 12):
+        add_episode(episode)
