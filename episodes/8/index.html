@@ -64,7 +64,7 @@ dialog.spin-room{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100
   .spin-room .reader-lab{display:flex;flex-direction:column;align-items:stretch;gap:.6rem;min-height:0}
   .spin-room .lab-visual{align-self:stretch}
 }
-</style><!-- end lab styles --><link rel="stylesheet" href="../../assets/lab-previews.css"><script defer src="../../assets/lab-previews.js"></script><link rel="stylesheet" href="../../assets/models/world/inline.css"><script type="module" data-inline-episode="8" src="../../assets/models/world/inline-launch.js"></script><style id="reader-theme">:root {
+</style><!-- end lab styles --><link rel="stylesheet" href="../../assets/lab-previews.css"><script defer src="../../assets/lab-previews.js"></script><link rel="stylesheet" href="../../assets/models/world/inline.css"><script type="module" data-inline-episode="8" src="../../assets/models/world/inline-launch.js"></script><style id="topic-quiz-style">.topic-quiz h4{margin:.1em 0 .6em;font-size:1.05em}</style><style id="reader-theme">:root {
   color-scheme: dark;
   --page: #101217;
   --surface: #191d25;
@@ -148,6 +148,12 @@ main .reader-lab p.lab-result, main .lab-comparison {
 .episode-position { display:inline-block; color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums }
 .hero .reading-record { margin:.3em 0; color:var(--muted); font-size:.85rem }
 .reading-complete { margin:1em 0; padding:.6em 1em; font:inherit; cursor:pointer; border:1px solid var(--line); color:var(--text); background:var(--surface); border-radius:5px }
+.reading-quiz-enabled { padding-bottom:3rem; }
+.reading-quiz-progress { position:fixed; inset-inline:0; bottom:env(safe-area-inset-bottom, 0px); z-index:1000; pointer-events:none; }
+.reading-quiz-progress__track { height:3px; overflow:hidden; background:rgba(255,255,255,.18); }
+.reading-quiz-progress__track span { display:block; width:100%; height:100%; background:#ff0033; transform:scaleX(0); transform-origin:left center; transition:transform .22s ease; }
+.reading-quiz-progress__count { position:fixed; right:12px; bottom:calc(env(safe-area-inset-bottom, 0px) + 10px); padding:.18rem .45rem; border:1px solid rgba(255,255,255,.16); border-radius:4px; background:rgba(16,18,23,.9); color:var(--text); font:500 12px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+@media(prefers-reduced-motion:reduce) { .reading-quiz-progress__track span { transition:none; } }
 
 .toc-labs { margin:.65rem 0; border:1px solid #506e67; border-radius:5px; background:#1b2c29; }
 .toc-labs summary { cursor:pointer; padding:.45rem .7rem; color:#b4e7d3; font-weight:700; }
@@ -158,7 +164,7 @@ main .reader-lab p.lab-result, main .lab-comparison {
 @media(max-width:820px) { #contents:not(.open) .toc-labs { display:none; } }
 @media(max-width:820px) { main .chapter-station { scroll-margin-top:8px; } }
 #toc-list .chapter-lab-count{display:inline-block;vertical-align:middle;margin-left:.45em;border-radius:4px;padding:.02em .42em;background:#223c36;color:#a9d4bf;font:600 .7rem/1.5 system-ui,sans-serif;white-space:nowrap}
-</style><style id="topic-quiz-style">.topic-quiz h4{margin:.1em 0 .6em;font-size:1.05em}</style></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
+</style></head><body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"><defs><linearGradient id="atlas-day" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c7dfdc"/><stop offset="1" stop-color="#fff0c9"/></linearGradient>
 <linearGradient id="atlas-wall" x2="1" y2=".8"><stop stop-color="#f9efd7"/><stop offset=".65" stop-color="#e4e5d6"/><stop offset="1" stop-color="#c8d9d0"/></linearGradient>
 <linearGradient id="atlas-floor" x2=".3" y2="1"><stop stop-color="#e6dbc2"/><stop offset="1" stop-color="#f9f1df"/></linearGradient>
 <linearGradient id="atlas-neon" x2="1" y2=".4"><stop stop-color="#172a3a"/><stop offset=".55" stop-color="#254f5c"/><stop offset="1" stop-color="#53445d"/></linearGradient>
@@ -1429,6 +1435,16 @@ return {spec:pairSpec,draw:pairDraw};})();
   let storageOK = true;
   const status = document.createElement('p');
   status.className = 'reading-record';
+  let quizMeter, quizFill, quizCount;
+  function renderQuizProgress(entry=read(slug)) {
+    if (!quizMeter) return;
+    const completed = Math.min(quizTotal, Math.max(0, Number(entry.completedCount) || 0));
+    quizMeter.setAttribute('aria-valuenow', String(completed));
+    quizMeter.setAttribute('aria-valuemax', String(quizTotal));
+    quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${completed}개 정답`);
+    quizFill.style.transform = `scaleX(${completed / Math.max(1, quizTotal)})`;
+    quizCount.textContent = `${completed}/${quizTotal}`;
+  }
   const finish = document.createElement('button');
   finish.type = 'button';
   finish.className = 'reading-complete';
@@ -1438,8 +1454,9 @@ return {spec:pairSpec,draw:pairDraw};})();
     try { localStorage.setItem(prefix + slug, JSON.stringify(entry)); }
     catch { storageOK = false; }
     status.textContent = storageOK
-      ? (quizGate ? `${entry.completedCount || 0}/${entry.quizTotal || 201}개 소주제 퀴즈를 맞히면 읽은 구간으로 기록합니다.` : (entry.done ? '완독 · ' : '') + '이 브라우저에 읽던 위치와 퀴즈 선택을 저장합니다.')
+      ? (quizGate ? `${entry.completedCount || 0}/${entry.quizTotal || quizTotal}개 소주제 퀴즈를 맞히면 읽은 구간으로 기록합니다.` : (entry.done ? '완독 · ' : '') + '이 브라우저에 읽던 위치와 퀴즈 선택을 저장합니다.')
       : '이 브라우저에서 읽기 기록을 저장할 수 없습니다.';
+    renderQuizProgress(entry);
     finish.textContent = entry.done ? '완독 취소' : '이 편을 다 읽었어요';
     finish.setAttribute('aria-pressed', String(!!entry.done));
   }
@@ -1450,6 +1467,16 @@ return {spec:pairSpec,draw:pairDraw};})();
   }
 
   const quizTotal = main.querySelectorAll('section[id^="c"] .quiz').length;
+  if (quizGate) {
+    document.body.classList.add('reading-quiz-enabled');
+    const progress = document.createElement('div');
+    progress.className = 'reading-quiz-progress';
+    progress.innerHTML = '<div class="reading-quiz-progress__track" role="progressbar" aria-label="맞힌 퀴즈" aria-valuemin="0"><span></span></div><output class="reading-quiz-progress__count" aria-live="polite"></output>';
+    document.body.append(progress);
+    quizMeter = progress.querySelector('[role="progressbar"]');
+    quizFill = progress.querySelector('.reading-quiz-progress__track span');
+    quizCount = progress.querySelector('output');
+  }
   const saved = read(slug);
   const answers = {...(saved.answers || {})};
   const correctQuizzes = {...(saved.correctQuizzes || {})};
@@ -1464,6 +1491,7 @@ return {spec:pairSpec,draw:pairDraw};})();
       button.dataset.right === '1' && button.textContent.trim() === answer)) correctQuizzes[id] = true;
   }
   const savedCount = Object.keys(correctQuizzes).length;
+  renderQuizProgress({completedCount:savedCount});
   if (quizGate && (saved.mode === 'quiz' || savedCount) &&
       (saved.mode !== 'quiz' || saved.quizVersion !== 2 || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
        saved.done !== (savedCount >= quizTotal) || savedCount !== Object.keys(saved.correctQuizzes || {}).length))

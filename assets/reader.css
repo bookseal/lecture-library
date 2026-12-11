@@ -82,6 +82,12 @@ main .reader-lab p.lab-result, main .lab-comparison {
 .episode-position { display:inline-block; color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums }
 .hero .reading-record { margin:.3em 0; color:var(--muted); font-size:.85rem }
 .reading-complete { margin:1em 0; padding:.6em 1em; font:inherit; cursor:pointer; border:1px solid var(--line); color:var(--text); background:var(--surface); border-radius:5px }
+.reading-quiz-enabled { padding-bottom:3rem; }
+.reading-quiz-progress { position:fixed; inset-inline:0; bottom:env(safe-area-inset-bottom, 0px); z-index:1000; pointer-events:none; }
+.reading-quiz-progress__track { height:3px; overflow:hidden; background:rgba(255,255,255,.18); }
+.reading-quiz-progress__track span { display:block; width:100%; height:100%; background:#ff0033; transform:scaleX(0); transform-origin:left center; transition:transform .22s ease; }
+.reading-quiz-progress__count { position:fixed; right:12px; bottom:calc(env(safe-area-inset-bottom, 0px) + 10px); padding:.18rem .45rem; border:1px solid rgba(255,255,255,.16); border-radius:4px; background:rgba(16,18,23,.9); color:var(--text); font:500 12px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+@media(prefers-reduced-motion:reduce) { .reading-quiz-progress__track span { transition:none; } }
 
 .toc-labs { margin:.65rem 0; border:1px solid #506e67; border-radius:5px; background:#1b2c29; }
 .toc-labs summary { cursor:pointer; padding:.45rem .7rem; color:#b4e7d3; font-weight:700; }

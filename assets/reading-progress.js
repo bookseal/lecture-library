@@ -75,6 +75,16 @@
   let storageOK = true;
   const status = document.createElement('p');
   status.className = 'reading-record';
+  let quizMeter, quizFill, quizCount;
+  function renderQuizProgress(entry=read(slug)) {
+    if (!quizMeter) return;
+    const completed = Math.min(quizTotal, Math.max(0, Number(entry.completedCount) || 0));
+    quizMeter.setAttribute('aria-valuenow', String(completed));
+    quizMeter.setAttribute('aria-valuemax', String(quizTotal));
+    quizMeter.setAttribute('aria-valuetext', `${quizTotal}개 중 ${completed}개 정답`);
+    quizFill.style.transform = `scaleX(${completed / Math.max(1, quizTotal)})`;
+    quizCount.textContent = `${completed}/${quizTotal}`;
+  }
   const finish = document.createElement('button');
   finish.type = 'button';
   finish.className = 'reading-complete';
@@ -84,8 +94,9 @@
     try { localStorage.setItem(prefix + slug, JSON.stringify(entry)); }
     catch { storageOK = false; }
     status.textContent = storageOK
-      ? (quizGate ? `${entry.completedCount || 0}/${entry.quizTotal || 201}개 소주제 퀴즈를 맞히면 읽은 구간으로 기록합니다.` : (entry.done ? '완독 · ' : '') + '이 브라우저에 읽던 위치와 퀴즈 선택을 저장합니다.')
+      ? (quizGate ? `${entry.completedCount || 0}/${entry.quizTotal || quizTotal}개 소주제 퀴즈를 맞히면 읽은 구간으로 기록합니다.` : (entry.done ? '완독 · ' : '') + '이 브라우저에 읽던 위치와 퀴즈 선택을 저장합니다.')
       : '이 브라우저에서 읽기 기록을 저장할 수 없습니다.';
+    renderQuizProgress(entry);
     finish.textContent = entry.done ? '완독 취소' : '이 편을 다 읽었어요';
     finish.setAttribute('aria-pressed', String(!!entry.done));
   }
@@ -96,6 +107,16 @@
   }
 
   const quizTotal = main.querySelectorAll('section[id^="c"] .quiz').length;
+  if (quizGate) {
+    document.body.classList.add('reading-quiz-enabled');
+    const progress = document.createElement('div');
+    progress.className = 'reading-quiz-progress';
+    progress.innerHTML = '<div class="reading-quiz-progress__track" role="progressbar" aria-label="맞힌 퀴즈" aria-valuemin="0"><span></span></div><output class="reading-quiz-progress__count" aria-live="polite"></output>';
+    document.body.append(progress);
+    quizMeter = progress.querySelector('[role="progressbar"]');
+    quizFill = progress.querySelector('.reading-quiz-progress__track span');
+    quizCount = progress.querySelector('output');
+  }
   const saved = read(slug);
   const answers = {...(saved.answers || {})};
   const correctQuizzes = {...(saved.correctQuizzes || {})};
@@ -110,6 +131,7 @@
       button.dataset.right === '1' && button.textContent.trim() === answer)) correctQuizzes[id] = true;
   }
   const savedCount = Object.keys(correctQuizzes).length;
+  renderQuizProgress({completedCount:savedCount});
   if (quizGate && (saved.mode === 'quiz' || savedCount) &&
       (saved.mode !== 'quiz' || saved.quizVersion !== 2 || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
        saved.done !== (savedCount >= quizTotal) || savedCount !== Object.keys(saved.correctQuizzes || {}).length))
