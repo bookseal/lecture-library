@@ -816,29 +816,35 @@ return {spec:pairSpec,draw:pairDraw};})();
           card.setAttribute('aria-describedby',status.id);
         }
         const quizGate = card.dataset.readingSlug === 'quantum-mechanics';
-        const hasProgress = quizGate ? entry.mode === 'quiz' : Boolean(entry.updated);
+        const legacyTopicIds = entry.quizVersion !== 2;
+        const visibleCorrect = Object.keys(entry.correctQuizzes || {}).filter(id => !(quizGate && legacyTopicIds && id.startsWith('topic-quiz-')));
+        const completedCount = quizGate && legacyTopicIds ? visibleCorrect.length : entry.completedCount;
+        const quizTotal = quizGate ? 201 : entry.quizTotal;
+        const done = quizGate && legacyTopicIds ? completedCount >= quizTotal : entry.done;
+        const hasProgress = quizGate ? entry.mode === 'quiz' && (completedCount > 0 || entry.quizVersion === 2) : Boolean(entry.updated);
         const chapterLabel = entry.chapter ? entry.chapter + '장' : '도입부';
         const position = entry.anchorText
           ? (entry.anchorText.startsWith(chapterLabel) ? entry.anchorText : chapterLabel + ' · ' + entry.anchorText)
           : chapterLabel;
         status.textContent = hasProgress
           ? '마지막으로 읽은 날 ' + new Date(entry.updated).toLocaleDateString('ko-KR') +
-            ' · ' + (entry.done ? '완독' : quizGate
-              ? `${entry.completedCount}/${entry.quizTotal}개 소주제 퀴즈 통과 · ${position}`
+            ' · ' + (done ? '완독' : quizGate
+              ? `${completedCount}/${quizTotal}개 소주제 퀴즈 통과 · ${position}`
               : position + '까지 읽음')
           : '아직 안 읽음';
-        if (hasProgress && !entry.done) entries.push({time:entry.updated, card, entry, position, quizGate});
+        if (hasProgress && !done) entries.push({time:entry.updated, card, entry, position, quizGate, completedCount, quizTotal, legacyTopicIds});
       }
       const list = recent.querySelector('ul');
-      list.replaceChildren(...entries.sort((a,b) => b.time-a.time).map(({time,card,entry,position,quizGate}) => {
+      list.replaceChildren(...entries.sort((a,b) => b.time-a.time).map(({time,card,entry,position,quizGate,completedCount,quizTotal,legacyTopicIds}) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
-        link.href = card.href + (entry.anchor ? '#' + encodeURIComponent(entry.anchor) : '');
+        const anchor = quizGate && legacyTopicIds && entry.anchor?.startsWith('topic-quiz-') ? '' : entry.anchor;
+        link.href = card.href + (anchor ? '#' + encodeURIComponent(anchor) : '');
         link.textContent = card.querySelector('h3').textContent;
         const meta = document.createElement('p');
         meta.className = 'meta';
         meta.textContent = card.querySelector('.episode-number').textContent + ' · ' +
-          (quizGate ? `${entry.completedCount}/${entry.quizTotal}개 소주제 퀴즈 통과 · ` : position + '까지 읽음 · ') +
+          (quizGate ? `${completedCount}/${quizTotal}개 소주제 퀴즈 통과 · ` : position + '까지 읽음 · ') +
           '마지막 저장 ' + new Date(time).toLocaleString('ko-KR');
         item.append(link, meta);
         return item;
@@ -880,23 +886,29 @@ return {spec:pairSpec,draw:pairDraw};})();
 
   const quizTotal = main.querySelectorAll('section[id^="c"] .quiz').length;
   const saved = read(slug);
-  const correctQuizzes = {...saved.correctQuizzes};
+  const answers = {...(saved.answers || {})};
+  const correctQuizzes = {...(saved.correctQuizzes || {})};
+  if (quizGate && saved.quizVersion !== 2) {
+    for (const id of Object.keys(answers)) if (id.startsWith('topic-quiz-')) delete answers[id];
+    for (const id of Object.keys(correctQuizzes)) if (id.startsWith('topic-quiz-')) delete correctQuizzes[id];
+  }
   if (quizGate) for (const quiz of main.querySelectorAll('.quiz')) {
     const id = quiz.querySelector('h3[id],h4[id]')?.id;
-    const answer = saved.answers?.[id];
+    const answer = answers[id];
     if (answer && [...quiz.querySelectorAll('.options button')].some(button =>
       button.dataset.right === '1' && button.textContent.trim() === answer)) correctQuizzes[id] = true;
   }
   const savedCount = Object.keys(correctQuizzes).length;
   if (quizGate && (saved.mode === 'quiz' || savedCount) &&
-      (saved.mode !== 'quiz' || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
+      (saved.mode !== 'quiz' || saved.quizVersion !== 2 || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
        saved.done !== (savedCount >= quizTotal) || savedCount !== Object.keys(saved.correctQuizzes || {}).length))
-    update(entry => ({mode:'quiz', correctQuizzes, quizTotal, completedCount:savedCount, done:savedCount >= quizTotal}), {touch:false});
+    update(entry => ({mode:'quiz', quizVersion:2, answers, correctQuizzes, quizTotal, completedCount:savedCount, done:savedCount >= quizTotal,
+      ...(entry.anchor?.startsWith('topic-quiz-') ? {anchor:'', anchorText:'', anchorTag:'', chapter:0} : {})}), {touch:false});
   for (const quiz of main.querySelectorAll('.quiz')) {
     const id = quiz.querySelector('h3[id],h4[id]')?.id;
     if (!id) continue;
     const options = [...quiz.querySelectorAll('.options button')];
-    options.find(b => b.textContent.trim() === saved.answers?.[id])?.click();
+    options.find(b => b.textContent.trim() === answers[id])?.click();
     for (const button of options) button.addEventListener('click', () => update(entry => {
       const answers = {...entry.answers,[id]:button.textContent.trim()};
       if (!quizGate || button.dataset.right !== '1') return {answers};
@@ -907,7 +919,7 @@ return {spec:pairSpec,draw:pairDraw};})();
       const completedCount = Object.keys(correctQuizzes).length;
       const percent = Math.round(completedCount / Math.max(1,quizTotal) * 100);
       return {
-        answers, correctQuizzes, mode:'quiz', completedCount, quizTotal,
+        answers, correctQuizzes, mode:'quiz', quizVersion:2, completedCount, quizTotal,
         chapter:Number(section?.id.match(/\d+/)?.[0]) || 0,
         anchor:id, anchorText:chapterTitle, anchorTag:topicHeading?.tagName.toLowerCase() || 'h3', fraction:0,
         lastPosition:{anchor:topicHeading?.id || id, anchorText:chapterTitle, fraction:0},
