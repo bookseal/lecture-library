@@ -950,7 +950,7 @@ return {spec:pairSpec,draw:pairDraw};})();
         status.textContent = hasProgress
           ? '마지막으로 읽은 날 ' + new Date(entry.updated).toLocaleDateString('ko-KR') +
             ' · ' + (entry.done ? '완독' : quizGate
-              ? `${entry.completedCount}/${entry.quizTotal}장 퀴즈 통과 · ${position}`
+              ? `${entry.completedCount}/${entry.quizTotal}개 소주제 퀴즈 통과 · ${position}`
               : position + '까지 읽음')
           : '아직 안 읽음';
         if (hasProgress && !entry.done) entries.push({time:entry.updated, card, entry, position, quizGate});
@@ -964,7 +964,7 @@ return {spec:pairSpec,draw:pairDraw};})();
         const meta = document.createElement('p');
         meta.className = 'meta';
         meta.textContent = card.querySelector('.episode-number').textContent + ' · ' +
-          (quizGate ? `${entry.completedCount}/${entry.quizTotal}장 퀴즈 통과 · ` : position + '까지 읽음 · ') +
+          (quizGate ? `${entry.completedCount}/${entry.quizTotal}개 소주제 퀴즈 통과 · ` : position + '까지 읽음 · ') +
           '마지막 저장 ' + new Date(time).toLocaleString('ko-KR');
         item.append(link, meta);
         return item;
@@ -993,7 +993,7 @@ return {spec:pairSpec,draw:pairDraw};})();
     try { localStorage.setItem(prefix + slug, JSON.stringify(entry)); }
     catch { storageOK = false; }
     status.textContent = storageOK
-      ? (quizGate ? `${entry.completedCount || 0}/${entry.quizTotal || 33}장 퀴즈를 맞히면 읽은 구간으로 기록합니다.` : (entry.done ? '완독 · ' : '') + '이 브라우저에 읽던 위치와 퀴즈 선택을 저장합니다.')
+      ? (quizGate ? `${entry.completedCount || 0}/${entry.quizTotal || 201}개 소주제 퀴즈를 맞히면 읽은 구간으로 기록합니다.` : (entry.done ? '완독 · ' : '') + '이 브라우저에 읽던 위치와 퀴즈 선택을 저장합니다.')
       : '이 브라우저에서 읽기 기록을 저장할 수 없습니다.';
     finish.textContent = entry.done ? '완독 취소' : '이 편을 다 읽었어요';
     finish.setAttribute('aria-pressed', String(!!entry.done));
@@ -1004,9 +1004,22 @@ return {spec:pairSpec,draw:pairDraw};})();
     finish.onclick = () => update(entry => ({done:!entry.done}));
   }
 
+  const quizTotal = main.querySelectorAll('section[id^="c"] .quiz').length;
   const saved = read(slug);
+  const correctQuizzes = {...saved.correctQuizzes};
+  if (quizGate) for (const quiz of main.querySelectorAll('.quiz')) {
+    const id = quiz.querySelector('h3[id],h4[id]')?.id;
+    const answer = saved.answers?.[id];
+    if (answer && [...quiz.querySelectorAll('.options button')].some(button =>
+      button.dataset.right === '1' && button.textContent.trim() === answer)) correctQuizzes[id] = true;
+  }
+  const savedCount = Object.keys(correctQuizzes).length;
+  if (quizGate && (saved.mode === 'quiz' || savedCount) &&
+      (saved.mode !== 'quiz' || saved.quizTotal !== quizTotal || saved.completedCount !== savedCount ||
+       saved.done !== (savedCount >= quizTotal) || savedCount !== Object.keys(saved.correctQuizzes || {}).length))
+    update(entry => ({mode:'quiz', correctQuizzes, quizTotal, completedCount:savedCount, done:savedCount >= quizTotal}), {touch:false});
   for (const quiz of main.querySelectorAll('.quiz')) {
-    const id = quiz.querySelector('h3[id]')?.id;
+    const id = quiz.querySelector('h3[id],h4[id]')?.id;
     if (!id) continue;
     const options = [...quiz.querySelectorAll('.options button')];
     options.find(b => b.textContent.trim() === saved.answers?.[id])?.click();
@@ -1014,16 +1027,16 @@ return {spec:pairSpec,draw:pairDraw};})();
       const answers = {...entry.answers,[id]:button.textContent.trim()};
       if (!quizGate || button.dataset.right !== '1') return {answers};
       const section = quiz.closest('section[id]');
-      const chapterTitle = section?.querySelector('h2')?.textContent.trim() || '';
+      const topicHeading = quiz.dataset.topicAnchor ? document.getElementById(quiz.dataset.topicAnchor) : null;
+      const chapterTitle = topicHeading?.textContent.trim() || section?.querySelector('h2')?.textContent.trim() || '';
       const correctQuizzes = {...entry.correctQuizzes,[id]:true};
       const completedCount = Object.keys(correctQuizzes).length;
-      const quizTotal = main.querySelectorAll('section[id^="c"] .quiz').length;
       const percent = Math.round(completedCount / Math.max(1,quizTotal) * 100);
       return {
         answers, correctQuizzes, mode:'quiz', completedCount, quizTotal,
         chapter:Number(section?.id.match(/\d+/)?.[0]) || 0,
-        anchor:id, anchorText:chapterTitle, anchorTag:'h2', fraction:0,
-        lastPosition:{anchor:id, anchorText:chapterTitle, fraction:0},
+        anchor:id, anchorText:chapterTitle, anchorTag:topicHeading?.tagName.toLowerCase() || 'h3', fraction:0,
+        lastPosition:{anchor:topicHeading?.id || id, anchorText:chapterTitle, fraction:0},
         percent, furthest:Math.max(entry.furthest || 0,percent), done:completedCount >= quizTotal
       };
     }, {touch:!quizGate || button.dataset.right === '1'}));
